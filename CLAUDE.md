@@ -1,0 +1,19 @@
+# Kheto (খেতো)
+Farmer-to-buyer agri marketplace for Bangladesh. Full spec: docs/SRS.md
+
+## Stack
+- Frontend: Next.js (PWA), mobile-first, Bangla default (i18n ready)
+- Backend: Node.js + Express REST API
+- Database: MySQL
+
+## Backend commands (run in backend/)
+- First time: copy `.env.example` to `.env`, set DB_PASSWORD and JWT_SECRET, then `npm run db:init`
+- `npm run dev` starts the API on port 4000
+- `npm test` runs the Newman API tests (server must be running, NODE_ENV not production)
+- Tests are Postman collections in `backend/tests/postman/`, one per FR
+
+## Rules
+- Build one FR ID at a time (see SRS section 4); P1 features only for now
+- Write API tests for every endpoint
+- Simple code, short comments that are easy to read at a glance
+- Ask before adding new libraries

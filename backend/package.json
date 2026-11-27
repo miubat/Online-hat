@@ -1,0 +1,23 @@
+{
+  "name": "kheto-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kheto REST API",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:init": "node db/init.js",
+    "test": "newman run tests/postman/fr01-auth.postman_collection.json --env-var baseUrl=http://localhost:4000"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "newman": "^6.2.3"
+  }
+}
