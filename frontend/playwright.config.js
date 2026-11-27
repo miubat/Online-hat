@@ -25,6 +25,7 @@ module.exports = defineConfig({
     command: `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
+    env: { NEXT_PUBLIC_HELPLINE: "01700000000" }, // test number for the Help button
     timeout: 180_000,
   },
 });

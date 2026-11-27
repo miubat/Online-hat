@@ -476,5 +476,14 @@
     "buyNow": "Buy now ৳{price}/{unit}",
     "toPay": "{qty} {unit} × ৳{price} = ৳{total}",
     "yourTurnCount": "{count, plural, one {# bargain needs your answer} other {# bargains need your answer}}"
+  },
+  "voice": {
+    "listen": "Listen",
+    "stop": "Stop",
+    "noVoice": "This phone can't read Bangla aloud",
+    "speak": "Search by voice",
+    "listening": "Speak... (e.g. gur)",
+    "help": "Help",
+    "helpCall": "Call us, we'll help"
   }
 }

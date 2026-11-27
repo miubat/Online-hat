@@ -476,5 +476,14 @@
     "buyNow": "এখনই কিনুন ৳{price}/{unit}",
     "toPay": "{qty} {unit} × ৳{price} = ৳{total}",
     "yourTurnCount": "{count, plural, other {#টি দরদামের উত্তর দিন}}"
+  },
+  "voice": {
+    "listen": "শুনুন",
+    "stop": "থামুন",
+    "noVoice": "এই ফোনে বাংলা পড়ে শোনানো যাচ্ছে না",
+    "speak": "কথা বলে খুঁজুন",
+    "listening": "বলুন... (যেমন: গুড়)",
+    "help": "সাহায্য",
+    "helpCall": "কল করুন, আমরা সাহায্য করব"
   }
 }
