@@ -128,6 +128,76 @@
     "INVALID_ADDRESS": "Enter the full address (at least 5 letters)",
     "INVALID_DISTRICT": "Choose a district",
     "UNAUTHORIZED": "Please log in again",
-    "default": "Something went wrong, try again"
+    "default": "Something went wrong, try again",
+    "INVALID_RATING": "Choose 1 to 5 stars",
+    "ALREADY_REVIEWED": "You already reviewed this product",
+    "INVALID_STATUS_CHANGE": "This order can't be changed now",
+    "INVALID_QTY": "Quantity is not valid",
+    "FORBIDDEN": "You are not allowed to do this"
+  },
+  "cart": {
+    "title": "My cart",
+    "empty": "Your cart is empty",
+    "startShopping": "Browse products",
+    "remove": "Remove",
+    "subtotal": "Items",
+    "fromShop": "From {shop}",
+    "deliveryNote": "Delivery fee is shown after you add the address",
+    "checkout": "Continue to order",
+    "maxStock": "Max {qty} {unit}"
+  },
+  "checkout": {
+    "title": "Address and order",
+    "address": "Delivery address",
+    "name": "Receiver's name",
+    "phone": "Receiver's mobile",
+    "district": "District",
+    "chooseDistrict": "Choose district",
+    "upazila": "Upazila / Thana",
+    "details": "House, road, village",
+    "summary": "Order summary",
+    "itemsTotal": "Items",
+    "delivery": "Delivery fee",
+    "deliveryPerShop": "Each shop sends separately",
+    "total": "Total",
+    "payment": "Payment",
+    "cod": "Cash on Delivery (pay when you receive)",
+    "place": "Confirm order",
+    "placing": "Placing order...",
+    "itemProblem": "{title}: {error}"
+  },
+  "orders": {
+    "title": "My orders",
+    "empty": "No orders yet",
+    "placed": "Order placed! The seller will confirm soon.",
+    "order": "Order #{id}",
+    "items": "Items",
+    "total": "Total",
+    "address": "Address",
+    "tracking": "Tracking",
+    "courier": "{courier}: {number}",
+    "cancel": "Cancel order",
+    "cancelConfirm": "Cancel this order?",
+    "cancelledBy": "Cancelled by: {by}",
+    "reason": "Reason: {reason}",
+    "by": {
+      "buyer": "You",
+      "seller": "Seller"
+    },
+    "review": "Write a review",
+    "reviewed": "Reviewed ✓",
+    "yourRating": "Rating",
+    "comment": "Comment (optional)",
+    "sendReview": "Send review",
+    "paid": "Paid",
+    "unpaid": "Pay on delivery",
+    "needLogin": "Log in to see your orders"
+  },
+  "status": {
+    "pending": "New",
+    "confirmed": "Confirmed",
+    "shipped": "Shipped",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled"
   }
 }

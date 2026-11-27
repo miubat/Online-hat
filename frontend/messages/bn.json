@@ -128,6 +128,76 @@
     "INVALID_ADDRESS": "পুরো ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)",
     "INVALID_DISTRICT": "জেলা বাছাই করুন",
     "UNAUTHORIZED": "আবার লগইন করুন",
-    "default": "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন"
+    "default": "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন",
+    "INVALID_RATING": "১ থেকে ৫ তারা বাছাই করুন",
+    "ALREADY_REVIEWED": "এই পণ্যের রিভিউ আগেই দিয়েছেন",
+    "INVALID_STATUS_CHANGE": "অর্ডারটি এখন আর বদলানো যাবে না",
+    "INVALID_QTY": "পরিমাণ ঠিক নয়",
+    "FORBIDDEN": "এই কাজের অনুমতি নেই"
+  },
+  "cart": {
+    "title": "আমার কার্ট",
+    "empty": "কার্ট খালি",
+    "startShopping": "পণ্য দেখুন",
+    "remove": "সরান",
+    "subtotal": "পণ্যের দাম",
+    "fromShop": "{shop} থেকে",
+    "deliveryNote": "ডেলিভারি চার্জ ঠিকানা দেওয়ার পর দেখাবে",
+    "checkout": "অর্ডার করতে এগিয়ে যান",
+    "maxStock": "সর্বোচ্চ {qty} {unit}"
+  },
+  "checkout": {
+    "title": "ঠিকানা ও অর্ডার",
+    "address": "ডেলিভারির ঠিকানা",
+    "name": "প্রাপকের নাম",
+    "phone": "প্রাপকের মোবাইল",
+    "district": "জেলা",
+    "chooseDistrict": "জেলা বাছাই করুন",
+    "upazila": "উপজেলা / থানা",
+    "details": "বাসা, রোড, গ্রাম",
+    "summary": "অর্ডারের হিসাব",
+    "itemsTotal": "পণ্যের দাম",
+    "delivery": "ডেলিভারি চার্জ",
+    "deliveryPerShop": "প্রতি দোকান থেকে আলাদা পাঠানো হয়",
+    "total": "মোট",
+    "payment": "পেমেন্ট",
+    "cod": "ক্যাশ অন ডেলিভারি (পণ্য হাতে পেয়ে টাকা দিন)",
+    "place": "অর্ডার কনফার্ম করুন",
+    "placing": "অর্ডার হচ্ছে...",
+    "itemProblem": "{title}: {error}"
+  },
+  "orders": {
+    "title": "আমার অর্ডার",
+    "empty": "এখনো কোনো অর্ডার নেই",
+    "placed": "অর্ডার হয়েছে! বিক্রেতা শীঘ্রই কনফার্ম করবেন।",
+    "order": "অর্ডার #{id}",
+    "items": "পণ্য",
+    "total": "মোট",
+    "address": "ঠিকানা",
+    "tracking": "ট্র্যাকিং",
+    "courier": "{courier}: {number}",
+    "cancel": "অর্ডার বাতিল করুন",
+    "cancelConfirm": "অর্ডারটি বাতিল করবেন?",
+    "cancelledBy": "বাতিল করেছেন: {by}",
+    "reason": "কারণ: {reason}",
+    "by": {
+      "buyer": "আপনি",
+      "seller": "বিক্রেতা"
+    },
+    "review": "রিভিউ দিন",
+    "reviewed": "রিভিউ দেওয়া হয়েছে ✓",
+    "yourRating": "রেটিং",
+    "comment": "মন্তব্য (ইচ্ছা হলে)",
+    "sendReview": "রিভিউ পাঠান",
+    "paid": "পরিশোধিত",
+    "unpaid": "ডেলিভারিতে পরিশোধ",
+    "needLogin": "অর্ডার দেখতে লগইন করুন"
+  },
+  "status": {
+    "pending": "নতুন",
+    "confirmed": "কনফার্ম হয়েছে",
+    "shipped": "পাঠানো হয়েছে",
+    "delivered": "পৌঁছেছে",
+    "cancelled": "বাতিল"
   }
 }

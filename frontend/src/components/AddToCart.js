@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { cart } from "@/lib/store";
 import { formatNumber } from "@/lib/format";
-
-// kg and litre can be 0.5 steps; piece and dozen are whole numbers
-const stepFor = (unit) => (unit === "kg" || unit === "litre" ? 0.5 : 1);
+import { stepFor, money } from "@/lib/cart";
 
 export default function AddToCart({ item }) {
   const t = useTranslations();
@@ -16,13 +14,13 @@ export default function AddToCart({ item }) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
 
-  const change = (delta) => setQty((q) => Math.min(item.stock, Math.max(step, q + delta)));
+  const change = (delta) => setQty((q) => Math.min(item.stock, Math.max(step, money(q + delta))));
 
   function add() {
     const items = cart.get();
     const existing = items.find((i) => i.product_id === item.product_id);
     const next = existing
-      ? items.map((i) => (i === existing ? { ...i, ...item, qty: Math.min(item.stock, i.qty + qty) } : i))
+      ? items.map((i) => (i === existing ? { ...i, ...item, qty: Math.min(item.stock, money(i.qty + qty)) } : i))
       : [...items, { ...item, qty }];
     cart.set(next);
     setAdded(true);

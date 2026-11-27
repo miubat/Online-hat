@@ -10,6 +10,8 @@ export default function AccountPage() {
   const router = useRouter();
   const current = useSaved(session);
 
+  if (current === undefined) return null; // not loaded yet
+
   if (!current) {
     return (
       <div className="space-y-4 pt-6 text-center">

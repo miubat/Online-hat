@@ -43,8 +43,12 @@ export const session = savedValue("kheto_session", null);
 // Cart: [{ product_id, qty, title, price, unit, image, stock, shop: { name, slug } }]
 export const cart = savedValue("kheto_cart", []);
 
+// Last delivery address, filled in next time: { name, phone, district_id, upazila, details }
+export const lastAddress = savedValue("kheto_address", null);
+
 // Read a saved value in a component; re-renders when it changes.
-// On the server (and first paint) it is the fallback.
+// On the server and the very first paint it is undefined ("not known yet"),
+// so pages can show "loading" instead of wrongly showing "logged out" or "empty cart".
 export function useSaved(store) {
-  return useSyncExternalStore(store.subscribe, store.get, () => store.fallback);
+  return useSyncExternalStore(store.subscribe, store.get, () => undefined);
 }

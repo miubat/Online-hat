@@ -17,7 +17,7 @@ export default function BottomNav() {
   const t = useTranslations("nav");
   const locale = useLocale();
   const path = usePathname();
-  const items = useSaved(cart);
+  const items = useSaved(cart) || [];
 
   const isActive = (href) => (href === "/" ? path === "/" : path.startsWith(href));
 

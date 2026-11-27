@@ -24,7 +24,9 @@ function LoginForm() {
   const t = useTranslations("login");
   const errorText = useErrorText();
   const router = useRouter();
-  const nextPath = useSearchParams().get("next") || "/account";
+  // Only our own pages, never another site (e.g. "//evil.com")
+  const asked = useSearchParams().get("next") || "";
+  const nextPath = asked.startsWith("/") && !asked.startsWith("//") ? asked : "/account";
 
   const [step, setStep] = useState("phone"); // phone | code | role
   const [phone, setPhone] = useState("");
