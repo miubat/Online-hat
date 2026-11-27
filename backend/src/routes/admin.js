@@ -1,4 +1,5 @@
 // FR-05: admin checks seller NIDs and gives the Verified badge
+// FR-23: users, sellers, categories, districts, featured products (see adminUsers.js, adminCatalog.js)
 const path = require('path');
 const express = require('express');
 const db = require('../db');
@@ -10,6 +11,9 @@ const router = express.Router();
 
 // Every route here is for admins only
 router.use(requireAuth, requireRole('admin'));
+
+router.use(require('./adminUsers'));
+router.use(require('./adminCatalog'));
 
 // One verification with its shop and seller phone (null if not found)
 async function findVerification(id) {

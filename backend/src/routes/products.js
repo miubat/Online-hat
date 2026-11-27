@@ -3,8 +3,9 @@
 //   FR-12: search in Bangla and English
 //   FR-13: filter by price, retail/wholesale, verified shop, shop rating
 //   FR-21: product reviews
+//   FR-23: featured filter; suspended sellers are hidden
 const express = require('express');
-const { findProducts, countProducts, findProduct, productJson } = require('../services/products');
+const { PUBLIC_SQL, isPublic, findProducts, countProducts, findProduct, productJson } = require('../services/products');
 const { searchSql } = require('../services/search');
 const { findReviews } = require('../services/reviews');
 
@@ -36,7 +37,7 @@ const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
 // GET /api/products?q=gur&district_id=35&category_id=1&type=wholesale
 //   &min_price=100&max_price=500&verified=true&min_rating=4&shop=natore-gur&sort=price_asc&page=1&limit=20
 router.get('/', async (req, res) => {
-  const where = ["p.status = 'active'"];
+  const where = [PUBLIC_SQL];
   const params = [];
   const add = (sql, ...values) => {
     where.push(sql);
@@ -79,6 +80,9 @@ router.get('/', async (req, res) => {
 
     if (param(q, 'verified', /^(true|false)$/) === 'true') add('s.verified = TRUE');
 
+    // FR-23: home page "featured" products
+    if (param(q, 'featured', /^(true|false)$/) === 'true') add('p.featured = TRUE');
+
     // Shop rating at least this (1 to 5, e.g. 4 or 4.5). Shops without reviews are left out.
     const minRating = param(q, 'min_rating', /^[1-5](\.\d)?$/);
     if (minRating) add('s.rating_avg >= ?', Number(minRating));
@@ -105,14 +109,14 @@ router.get('/', async (req, res) => {
 // FR-06: one product page
 router.get('/:id', async (req, res) => {
   const product = await findProduct(req.params.id);
-  if (!product || product.status !== 'active') return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
+  if (!product || !isPublic(product)) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
   res.json({ product: productJson(product) });
 });
 
 // FR-21: reviews of one product, newest first
 router.get('/:id/reviews', async (req, res) => {
   const product = await findProduct(req.params.id);
-  if (!product || product.status !== 'active') return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
+  if (!product || !isPublic(product)) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
   const reviews = await findReviews('r.product_id = ?', [product.id]);
   res.json({ rating: productJson(product).rating, reviews });
 });

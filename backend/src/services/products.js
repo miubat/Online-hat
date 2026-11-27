@@ -14,7 +14,12 @@ const FROM = `FROM products p
   JOIN categories c ON c.id = p.category_id
   LEFT JOIN categories pc ON pc.id = c.parent_id
   JOIN sellers s ON s.id = p.seller_id
+  JOIN users su ON su.id = s.user_id
   JOIN districts d ON d.id = s.district_id`;
+
+// What buyers may see: active product from a seller who is not suspended (FR-23)
+const PUBLIC_SQL = "p.status = 'active' AND su.suspended_at IS NULL";
+const isPublic = (p) => p.status === 'active' && !p.seller_suspended_at;
 
 // Products matching a WHERE clause, each with photos, category and shop.
 // e.g. findProducts('p.seller_id = ?', [5], { orderBy: 'p.retail_price ASC', limit: 20, offset: 0 })
@@ -22,6 +27,7 @@ async function findProducts(where, params, { orderBy = 'p.id DESC', limit, offse
   let sql = `SELECT p.*, c.name_bn AS category_bn, c.name_en AS category_en,
                     s.shop_name, s.slug AS shop_slug, s.verified AS shop_verified,
                     s.rating_avg AS shop_rating_avg, s.rating_count AS shop_rating_count,
+                    su.suspended_at AS seller_suspended_at,
                     d.name_bn AS district_bn, d.name_en AS district_en
              ${FROM} WHERE ${where} ORDER BY ${orderBy}`;
   if (limit) {
@@ -68,6 +74,7 @@ function productJson(p) {
       : { price: num(p.wholesale_price), unit: p.wholesale_unit, min_qty: num(p.min_wholesale_qty) },
     stock: num(p.stock),
     status: p.status,
+    featured: Boolean(p.featured), // FR-23: picked by admin for the home page
     rating: ratingJson(p.rating_avg, p.rating_count), // FR-21
     images: p.images,
     shop: {
@@ -84,5 +91,6 @@ function productJson(p) {
 }
 
 module.exports = {
-  MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, findProducts, countProducts, findProduct, productJson,
+  MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, PUBLIC_SQL, isPublic,
+  findProducts, countProducts, findProduct, productJson,
 };

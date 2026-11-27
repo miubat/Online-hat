@@ -1,0 +1,1811 @@
+{
+  "info": {
+    "name": "Kheto FR-23 Admin management",
+    "description": "API tests for FR-23 (users, sellers, categories, districts, featured). run-all.js passes adminPhone. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '018' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneBuyer'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/districts', (e, res) => {",
+              "  pm.collectionVariables.set('rajshahiId', res.json().districts.find((d) => d.name_en === 'Rajshahi').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup admin - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{adminPhone}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('adminCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup admin - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{adminPhone}}\", \"code\": \"{{adminCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.collectionVariables.set('adminToken', b.token);",
+              "pm.collectionVariables.set('adminId', b.user.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Admin Test Shop {{run}}\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('run', String(Date.now()));",
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "const shop = pm.response.json().shop;",
+              "pm.collectionVariables.set('slug', shop.slug);",
+              "pm.collectionVariables.set('shopName', 'Admin Test Shop ' + pm.collectionVariables.get('run'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Admin Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "50",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p1', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users - buyer is blocked",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users - find seller by phone",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users?q={{phoneSeller}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const u = pm.response.json().users;",
+              "pm.test('1 seller with shop', () => {",
+              "  pm.expect(u.length).to.eql(1);",
+              "  pm.expect(u[0].role).to.eql('seller');",
+              "  pm.expect(u[0].shop.slug).to.eql(pm.collectionVariables.get('slug'));",
+              "  pm.expect(u[0].suspended).to.eql(null);",
+              "});",
+              "pm.collectionVariables.set('sellerUserId', u[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users - bad role",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users?role=king",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_ROLE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_ROLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspend - reason needed",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{sellerUserId}}/suspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_REASON', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_REASON');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspend - not an admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{adminId}}/suspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 CANNOT_SUSPEND_ADMIN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('CANNOT_SUSPEND_ADMIN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspend - unknown user",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/999999999/suspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 USER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('USER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspend - seller ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{sellerUserId}}/suspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"ভুয়া পণ্য\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspend - not twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{sellerUserId}}/suspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 ALREADY_SUSPENDED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('ALREADY_SUSPENDED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - old token stops at once",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 ACCOUNT_SUSPENDED', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('ACCOUNT_SUSPENDED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('sellerCode2', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - cannot log in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 ACCOUNT_SUSPENDED', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('ACCOUNT_SUSPENDED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - product page hidden",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 PRODUCT_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('PRODUCT_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - shop page hidden",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/shops/{{slug}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 SHOP_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('SHOP_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - not in product list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('products: none', () => pm.expect(pm.response.json().products.map((p) => p.id)).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Suspended - cannot be bought",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01766666666\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 PRODUCT_UNAVAILABLE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('PRODUCT_UNAVAILABLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin users - suspended filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users?suspended=true&q={{phoneSeller}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const u = pm.response.json().users;",
+              "pm.test('shows reason', () => pm.expect(u[0].suspended.reason).to.eql('ভুয়া পণ্য'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unsuspend - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{sellerUserId}}/unsuspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unsuspend - not twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/users/{{sellerUserId}}/unsuspend",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 NOT_SUSPENDED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('NOT_SUSPENDED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unsuspended - old token works again",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unsuspended - back in product list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('products: p1', () => pm.expect(pm.response.json().products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('p1'))]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin sellers - find by shop name",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/sellers?q={{run}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const s = pm.response.json().sellers;",
+              "pm.test('1 seller with numbers', () => {",
+              "  pm.expect(s.length).to.eql(1);",
+              "  pm.expect(s[0].product_count).to.eql(1);",
+              "  pm.expect(s[0].order_count).to.eql(0);",
+              "  pm.expect(s[0].verified).to.eql(false);",
+              "  pm.expect(s[0].phone).to.eql(pm.collectionVariables.get('phoneSeller'));",
+              "});",
+              "pm.collectionVariables.set('sellerId', s[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin sellers - bad filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/sellers?verified=maybe",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QUERY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unverify - not verified yet",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/sellers/{{sellerId}}/unverify",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 NOT_VERIFIED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('NOT_VERIFIED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - seller sends NID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/verification",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "nid_number",
+              "value": "1234567890",
+              "type": "text"
+            },
+            {
+              "key": "nid_photo",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('vid', pm.response.json().verification.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - approve NID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/verifications/{{vid}}/approve",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin sellers - verified filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/sellers?verified=true&q={{run}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('found as verified', () => pm.expect(pm.response.json().sellers.length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unverify - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/sellers/{{sellerId}}/unverify",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unverify - badge gone from shop",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/shops/{{slug}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('verified false', () => pm.expect(pm.response.json().shop.verified).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - names needed",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_NAME', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_NAME');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - add top",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"পরীক্ষা\", \"name_en\": \"Test Top {{run}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('topCat', pm.response.json().category.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - add sub",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"উপ\", \"name_en\": \"Test Sub {{run}}\", \"parent_id\": \"{{topCat}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "const c = pm.response.json().category;",
+              "pm.test('parent saved', () => pm.expect(c.parent_id).to.eql(Number(pm.collectionVariables.get('topCat'))));",
+              "pm.collectionVariables.set('subCat', c.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - no third level",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"x\", \"name_en\": \"Test Deep {{run}}\", \"parent_id\": \"{{subCat}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PARENT', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PARENT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - same English name",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/categories",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"x\", \"name_en\": \"Test Top {{run}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 CATEGORY_EXISTS', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('CATEGORY_EXISTS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - rename",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/admin/categories/{{subCat}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name_bn\": \"নতুন নাম\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('renamed', () => pm.expect(pm.response.json().category.name_bn).to.eql('নতুন নাম'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - new one shows in public tree",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const top = pm.response.json().categories.find((c) => c.id === Number(pm.collectionVariables.get('topCat')));",
+              "pm.test('top with 1 sub', () => pm.expect(top.children.map((c) => c.name_bn)).to.eql(['নতুন নাম']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - can't delete with sub-category",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/admin/categories/{{topCat}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 CATEGORY_IN_USE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('CATEGORY_IN_USE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - can't delete with products",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/admin/categories/{{gurId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 CATEGORY_IN_USE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('CATEGORY_IN_USE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - delete sub",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/admin/categories/{{subCat}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - delete top",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/admin/categories/{{topCat}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - already gone",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/admin/categories/{{topCat}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 CATEGORY_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('CATEGORY_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District - set famous products",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/admin/districts/{{rajshahiId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"famous_products\": \" আম, রেশম \"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('saved', () => pm.expect(pm.response.json().district.famous_products).to.eql('আম, রেশম'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District - bad value",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/admin/districts/{{rajshahiId}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"famous_products\": 5}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_FAMOUS_PRODUCTS', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_FAMOUS_PRODUCTS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District - unknown",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/admin/districts/999999",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"famous_products\": null}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 DISTRICT_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('DISTRICT_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Featured - none in my shop yet",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&featured=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('products: none', () => pm.expect(pm.response.json().products.map((p) => p.id)).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature - unknown product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/products/999999999/feature",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 PRODUCT_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('PRODUCT_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Feature - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/products/{{p1}}/feature",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('featured', () => pm.expect(pm.response.json().product.featured).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Featured - shows on home list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&featured=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('products: p1', () => pm.expect(pm.response.json().products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('p1'))]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unfeature - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/products/{{p1}}/unfeature",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('not featured', () => pm.expect(pm.response.json().product.featured).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Featured - gone again",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&featured=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('products: none', () => pm.expect(pm.response.json().products.map((p) => p.id)).to.eql([]));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

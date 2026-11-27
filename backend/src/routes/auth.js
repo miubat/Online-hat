@@ -64,6 +64,9 @@ router.post('/otp/verify', validPhone, async (req, res) => {
     user = rows[0];
   }
 
+  // FR-23: suspended users can't log in
+  if (user.suspended_at) return res.status(403).json({ error: 'ACCOUNT_SUSPENDED' });
+
   res.json({ token: signToken(user), user, isNewUser });
 });
 

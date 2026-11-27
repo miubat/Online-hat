@@ -90,9 +90,10 @@ router.post('/', async (req, res) => {
     // 2. Lock the products, so two buyers can't buy the same last item
     await conn.beginTransaction();
     const [products] = await conn.query(
-      `SELECT p.id, p.seller_id, p.title, p.retail_price, p.retail_unit, p.stock, p.status, s.user_id AS owner_id
-       FROM products p JOIN sellers s ON s.id = p.seller_id
-       WHERE p.id IN (?) FOR UPDATE`,
+      `SELECT p.id, p.seller_id, p.title, p.retail_price, p.retail_unit, p.stock, p.status,
+              s.user_id AS owner_id, su.suspended_at AS seller_suspended_at
+       FROM products p JOIN sellers s ON s.id = p.seller_id JOIN users su ON su.id = s.user_id
+       WHERE p.id IN (?) FOR UPDATE OF p`, // lock only the product rows
       [[...wanted.keys()]]
     );
 
@@ -100,7 +101,9 @@ router.post('/', async (req, res) => {
     const bySeller = new Map(); // sellerId => [{ product, qty }]
     for (const [id, qty] of wanted) {
       const product = products.find((p) => p.id === id);
-      if (!product || product.status !== 'active') fail(409, 'PRODUCT_UNAVAILABLE', { product_id: id });
+      if (!product || product.status !== 'active' || product.seller_suspended_at) {
+        fail(409, 'PRODUCT_UNAVAILABLE', { product_id: id });
+      }
       if (product.owner_id === req.user.id) fail(409, 'OWN_PRODUCT', { product_id: id });
       if (WHOLE_UNITS.includes(product.retail_unit) && !Number.isInteger(qty)) fail(400, 'INVALID_QTY', { product_id: id });
       if (Number(product.stock) < qty) fail(409, 'OUT_OF_STOCK', { product_id: id, available: Number(product.stock) });
