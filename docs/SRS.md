@@ -57,7 +57,7 @@ Priority: P1 = Version 1 (MVP), P2 = Version 2, P3 = later.
 | FR-14 | Discovery | Voice search in Bangla | P1 (moved up, Nov 2026) |
 | FR-15 | Ordering | Buyer adds to cart and places a retail order with delivery address | P1 |
 | FR-16 | Ordering | Payment by Cash on Delivery or bKash/Nagad | P1 (COD), P2 (online) |
-| FR-17 | Bulk / RFQ | Wholesale buyer posts a request (product, quantity, district, date); matching sellers send offers; buyer accepts one | P2 |
+| FR-17 | Bulk / RFQ | Wholesale buyer posts a request (product, quantity, district, date); matching sellers send offers; buyer accepts one (it becomes an agreed bargain, FR-27, to order within 24 hours) | P1 (moved up, Nov 2026) |
 | FR-18 | Bulk / RFQ | Wholesale orders support advance payment held by the platform until delivery is confirmed (escrow) | P3 |
 | FR-19 | Order management | Seller sees new orders, confirms, marks shipped with courier tracking number | P1 |
 | FR-20 | Notifications | Seller and buyer get SMS (later WhatsApp) on new order and status change | P1 (SMS) |
