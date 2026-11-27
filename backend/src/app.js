@@ -2,6 +2,7 @@
 const express = require('express');
 const multer = require('multer');
 const authRoutes = require('./routes/auth');
+const adminRoutes = require('./routes/admin');
 const districtRoutes = require('./routes/districts');
 const sellerRoutes = require('./routes/seller');
 const shopRoutes = require('./routes/shops');
@@ -21,6 +22,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/districts', districtRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/shops', shopRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Unknown route
 app.use((req, res) => res.status(404).json({ error: 'NOT_FOUND' }));

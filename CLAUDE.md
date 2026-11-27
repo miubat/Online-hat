@@ -9,8 +9,10 @@ Farmer-to-buyer agri marketplace for Bangladesh. Full spec: docs/SRS.md
 ## Backend commands (run in backend/)
 - First time: copy `.env.example` to `.env`, set DB_PASSWORD and JWT_SECRET, then `npm run db:init`
 - `npm run dev` starts the API on port 4000
+- `npm run make-admin -- 01XXXXXXXXX` makes a phone number an admin (then log in with OTP)
 - `npm test` runs the Newman API tests (server must be running, NODE_ENV not production)
-- Tests are Postman collections in `backend/tests/postman/`, one per FR
+- Tests are Postman collections in `backend/tests/postman/`, one per FR; `tests/run-all.js` runs them all and makes a fresh admin each run
+- Photos: public in `backend/uploads/` (served at /uploads), private (NID) in `backend/private/` (admin-only routes)
 
 ## Rules
 - Build one FR ID at a time (see SRS section 4); P1 features only for now

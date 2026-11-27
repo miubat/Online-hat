@@ -1,12 +1,14 @@
 // FR-04: seller sets up their shop (name, district, upazila, photo, short story)
+// FR-05: seller sends NID for the Verified badge
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { imageUpload, removeUpload } = require('../services/upload');
+const { imageUpload, privateImageUpload, removeUpload, removePrivate } = require('../services/upload');
 const { findShop } = require('../services/shops');
 
 const router = express.Router();
 const photoUpload = imageUpload('shops');
+const nidUpload = privateImageUpload('nid'); // private: only admin can see
 
 // Shop links that would clash with app pages
 const RESERVED_SLUGS = ['admin', 'api', 'shop', 'shops', 'seller', 'login', 'search', 'cart', 'uploads'];
@@ -108,6 +110,55 @@ router.put('/shop', photoUpload.single('photo'), async (req, res) => {
   if (newPhoto && old?.photo) removeUpload(old.photo);
 
   res.status(old ? 200 : 201).json({ shop: await findShop('user_id', userId) });
+});
+
+// FR-05: my latest verification (null if never sent)
+router.get('/verification', async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT v.id, v.status, v.note, v.created_at, v.reviewed_at
+     FROM nid_verifications v JOIN sellers s ON s.id = v.seller_id
+     WHERE s.user_id = ? ORDER BY v.id DESC LIMIT 1`,
+    [req.user.id]
+  );
+  res.json({ verification: rows[0] || null });
+});
+
+// FR-05: send NID number + NID photo (multipart form, file field "nid_photo")
+router.post('/verification', nidUpload.single('nid_photo'), async (req, res) => {
+  const nidFile = req.file ? `nid/${req.file.filename}` : null;
+
+  // On any error, delete the photo we just saved
+  const fail = (status, error) => {
+    removePrivate(nidFile);
+    return res.status(status).json({ error });
+  };
+
+  // BD NID numbers are 10, 13 or 17 digits
+  const nidNumber = String(req.body?.nid_number || '').replace(/\s/g, '');
+  if (!/^(\d{10}|\d{13}|\d{17})$/.test(nidNumber)) return fail(400, 'INVALID_NID_NUMBER');
+  if (!nidFile) return fail(400, 'NID_PHOTO_REQUIRED');
+
+  // Shop must exist first (FR-04)
+  const [shops] = await db.query('SELECT id, verified FROM sellers WHERE user_id = ?', [req.user.id]);
+  const shop = shops[0];
+  if (!shop) return fail(409, 'SHOP_REQUIRED');
+  if (shop.verified) return fail(409, 'ALREADY_VERIFIED');
+
+  const [pending] = await db.query(
+    "SELECT id FROM nid_verifications WHERE seller_id = ? AND status = 'pending'",
+    [shop.id]
+  );
+  if (pending[0]) return fail(409, 'ALREADY_PENDING');
+
+  const [ins] = await db.query(
+    'INSERT INTO nid_verifications (seller_id, nid_number, nid_file) VALUES (?, ?, ?)',
+    [shop.id, nidNumber, nidFile]
+  );
+  const [rows] = await db.query(
+    'SELECT id, status, note, created_at, reviewed_at FROM nid_verifications WHERE id = ?',
+    [ins.insertId]
+  );
+  res.status(201).json({ verification: rows[0] });
 });
 
 module.exports = router;

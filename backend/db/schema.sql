@@ -50,3 +50,20 @@ CREATE TABLE IF NOT EXISTS sellers (
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (district_id) REFERENCES districts(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-05: seller sends NID; admin approves or rejects.
+-- One row per try, so a rejected seller can send again and we keep the history.
+CREATE TABLE IF NOT EXISTS nid_verifications (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  seller_id   INT NOT NULL,
+  nid_number  VARCHAR(17) NOT NULL,
+  nid_file    VARCHAR(255) NOT NULL,             -- private file, e.g. nid/abc.jpg (admin only)
+  status      ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  note        VARCHAR(255) NULL,                 -- why it was rejected
+  reviewed_by INT NULL,                          -- admin user id
+  reviewed_at DATETIME NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_status (status),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id),
+  FOREIGN KEY (reviewed_by) REFERENCES users(id)
+) DEFAULT CHARSET = utf8mb4;
