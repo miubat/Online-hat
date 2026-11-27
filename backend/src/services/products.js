@@ -8,21 +8,25 @@ const WHOLESALE_UNITS = ['mon', 'kg']; // 1 mon = 40 kg
 // DECIMAL comes from MySQL as a string; send numbers to the app
 const num = (v) => (v === null ? null : Number(v));
 
-// Products matching a WHERE clause, newest first, each with photos, category and shop.
-// e.g. findProducts('p.seller_id = ?', [5])
-async function findProducts(where, params) {
-  const [rows] = await db.query(
-    `SELECT p.*, c.name_bn AS category_bn, c.name_en AS category_en,
-            s.shop_name, s.slug AS shop_slug, s.verified AS shop_verified,
-            d.name_bn AS district_bn, d.name_en AS district_en
-     FROM products p
-     JOIN categories c ON c.id = p.category_id
-     JOIN sellers s ON s.id = p.seller_id
-     JOIN districts d ON d.id = s.district_id
-     WHERE ${where}
-     ORDER BY p.id DESC`,
-    params
-  );
+// Tables every product query needs (pc = parent category, e.g. Sweeteners for Gur)
+const FROM = `FROM products p
+  JOIN categories c ON c.id = p.category_id
+  LEFT JOIN categories pc ON pc.id = c.parent_id
+  JOIN sellers s ON s.id = p.seller_id
+  JOIN districts d ON d.id = s.district_id`;
+
+// Products matching a WHERE clause, each with photos, category and shop.
+// e.g. findProducts('p.seller_id = ?', [5], { orderBy: 'p.retail_price ASC', limit: 20, offset: 0 })
+async function findProducts(where, params, { orderBy = 'p.id DESC', limit, offset = 0 } = {}) {
+  let sql = `SELECT p.*, c.name_bn AS category_bn, c.name_en AS category_en,
+                    s.shop_name, s.slug AS shop_slug, s.verified AS shop_verified,
+                    d.name_bn AS district_bn, d.name_en AS district_en
+             ${FROM} WHERE ${where} ORDER BY ${orderBy}`;
+  if (limit) {
+    sql += ' LIMIT ? OFFSET ?';
+    params = [...params, limit, offset];
+  }
+  const [rows] = await db.query(sql, params);
   if (!rows.length) return [];
 
   // All photos in one query, then give each product its own
@@ -34,6 +38,12 @@ async function findProducts(where, params) {
     ...r,
     images: images.filter((i) => i.product_id === r.id).map(({ id, url }) => ({ id, url })),
   }));
+}
+
+// How many products match (for pagination)
+async function countProducts(where, params) {
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total ${FROM} WHERE ${where}`, params);
+  return total;
 }
 
 // One product, or null
@@ -69,4 +79,6 @@ function productJson(p) {
   };
 }
 
-module.exports = { MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, findProducts, findProduct, productJson };
+module.exports = {
+  MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, findProducts, countProducts, findProduct, productJson,
+};

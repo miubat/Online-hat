@@ -1,0 +1,1434 @@
+{
+  "info": {
+    "name": "Kheto FR-11/12/13 Browse, search and filter",
+    "description": "API tests for FR-11, FR-12, FR-13. run-all.js passes adminPhone. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone number for each run, so old data never clashes",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  pm.collectionVariables.set('phoneSeller', '013' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - districts and categories",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const cats = res.json().categories;",
+              "  const fruits = cats.find((c) => c.name_en === 'Fruits');",
+              "  const sweet = cats.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('fruitsId', fruits.id);",
+              "  pm.collectionVariables.set('sweetId', sweet.id);",
+              "  pm.collectionVariables.set('mangoId', fruits.children.find((c) => c.name_en === 'Mango').id);",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json().districts;",
+              "pm.collectionVariables.set('rajshahiId', d.find((x) => x.name_en === 'Rajshahi').id);",
+              "pm.collectionVariables.set('natoreId', d.find((x) => x.name_en === 'Natore').id);",
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop in Rajshahi",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Browse Test Shop\", \"district_id\": \"{{rajshahiId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('slug', pm.response.json().shop.slug);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add A Himsagar mango 120",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Himsagar Aam",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{mangoId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "120",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pA', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add B Langra mango 150 + wholesale",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "ল্যাংড়া আম",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{mangoId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "150",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "5000",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pB', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add C Patali gur 300",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "খেজুরের পাটালি গুড়",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "300",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pC', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add D hidden gur 50",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Hidden Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "50",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "status",
+              "value": "hidden",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pD', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shop - active products, newest first (hidden one left out)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District - Rajshahi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&district_id={{rajshahiId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District - Natore has none",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&district_id={{natoreId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products none', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([]);",
+              "});",
+              "pm.test('total is 0', () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - Mango",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&category_id={{mangoId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - Fruits includes Mango",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&category_id={{fruitsId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category - Sweeteners includes Gur",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&category_id={{sweetId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shop - unknown shop gives empty list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop=no-such-shop-xyz",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products none', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([]);",
+              "});",
+              "pm.test('total is 0', () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District list - shows product count",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const raj = pm.response.json().districts.find((d) => d.name_en === 'Rajshahi');",
+              "pm.test('Rajshahi count includes our 3 active products', () => pm.expect(raj.product_count).to.be.at.least(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category list - top count includes sub-categories",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const fruits = pm.response.json().categories.find((c) => c.name_en === 'Fruits');",
+              "const mango = fruits.children.find((c) => c.name_en === 'Mango');",
+              "pm.test('Mango >= 2 and Fruits >= Mango', () => {",
+              "  pm.expect(mango.product_count).to.be.at.least(2);",
+              "  pm.expect(fruits.product_count).to.be.at.least(mango.product_count);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - English 'gur' finds Bangla gur (by category)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=gur",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - Bangla gur typed as one letter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q={{qJoined}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('qJoined', encodeURIComponent('\\u0997\\u09c1\\u09dc'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - Bangla gur typed as two letters",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q={{qSplit}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('qSplit', encodeURIComponent('\\u0997\\u09c1\\u09a1\\u09bc'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - Bangla 'aam' finds both mangoes",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q={{qAam}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('qAam', encodeURIComponent('\\u0986\\u09ae'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - 'MANGO' any case",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=MANGO",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - two words: district + product",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=rajshahi%20mango",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - product name",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=himsagar",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - % is a normal letter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=100%25",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products none', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([]);",
+              "});",
+              "pm.test('total is 0', () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search - hidden product never found",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&q=hidden",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products none', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([]);",
+              "});",
+              "pm.test('total is 0', () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - wholesale only",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&type=wholesale",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - retail shows all",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&type=retail",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - min price 130",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&min_price=130",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB'))]);",
+              "});",
+              "pm.test('total is 2', () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - max price 130",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&max_price=130",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - price range 130 to 200",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&min_price=130&max_price=200",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pB', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pB'))]);",
+              "});",
+              "pm.test('total is 1', () => pm.expect(body.total).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sort - price low to high",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&sort=price_asc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pA, pB, pC', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pA')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pC'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sort - price high to low",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&sort=price_desc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Page - page 1 of 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&limit=2&page=1",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Page - page 2 of 2",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&limit=2&page=2",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - verified only, shop not verified yet",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&verified=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products none', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([]);",
+              "});",
+              "pm.test('total is 0', () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - district_id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?district_id=abc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'district_id' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - min_price",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?min_price=-5",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'min_price' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?type=bulk",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'type' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - sort",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?sort=random",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'sort' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - limit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?limit=500",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'limit' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - page",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?page=0",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'page' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bad query - q",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QUERY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'INVALID_QUERY', field: 'q' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - send NID",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/verification",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "nid_number",
+              "value": "1234567890",
+              "type": "text"
+            },
+            {
+              "key": "nid_photo",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('vid', pm.response.json().verification.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup admin - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{adminPhone}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('adminCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup admin - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{adminPhone}}\", \"code\": \"{{adminCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('adminToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup admin - approve shop",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/admin/verifications/{{vid}}/approve",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{adminToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter - verified only, after approval",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?shop={{slug}}&verified=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 and products pC, pB, pA', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(body.products.map((p) => p.id)).to.eql([Number(pm.collectionVariables.get('pC')), Number(pm.collectionVariables.get('pB')), Number(pm.collectionVariables.get('pA'))]);",
+              "});",
+              "pm.test('total is 3', () => pm.expect(body.total).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
