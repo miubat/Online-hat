@@ -6,7 +6,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { apiOrNull } from "@/lib/api";
 import { formatPrice, formatNumber, formatDate } from "@/lib/format";
 import Rating from "@/components/Rating";
-import AddToCart from "@/components/AddToCart";
+import BuyBox from "@/components/BuyBox";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -85,19 +85,7 @@ export default async function ProductPage({ params }) {
         {p.stock > 0 ? t("product.stock", { qty: formatNumber(p.stock, locale), unit: unit(p.retail.unit) }) : t("product.outOfStock")}
       </p>
 
-      {p.stock > 0 && (
-        <AddToCart
-          item={{
-            product_id: p.id,
-            title: p.title,
-            price: p.retail.price,
-            unit: p.retail.unit,
-            image: p.images[0]?.url || null,
-            stock: p.stock,
-            shop: { name: p.shop.name, slug: p.shop.slug },
-          }}
-        />
-      )}
+      {p.stock > 0 && <BuyBox product={p} />}
 
       <a
         href={shareUrl}

@@ -1,9 +1,9 @@
 "use client";
-// Cart (FR-15): grouped by shop, change quantity, remove, go to checkout
+// Cart (FR-15): grouped by shop. Retail, wholesale (FR-28) and agreed bargains (FR-27).
 import Link from "next/link";
 import { useTranslations, useLocale } from "next-intl";
 import { cart, useSaved } from "@/lib/store";
-import { stepFor, setQty, removeItem, groupByShop, money } from "@/lib/cart";
+import { stepFor, setQty, removeItem, groupByShop, money, itemKey } from "@/lib/cart";
 import { formatPrice, formatNumber } from "@/lib/format";
 
 export default function CartPage() {
@@ -38,9 +38,12 @@ export default function CartPage() {
           <h2 className="font-bold text-stone-600">🏪 {t("cart.fromShop", { shop: group.shop.name })}</h2>
 
           {group.items.map((item) => {
+            const key = itemKey(item);
             const step = stepFor(item.unit);
+            const min = item.minQty || step;
+            const max = item.maxQty ?? item.stock; // old carts saved "stock"
             return (
-              <div key={item.product_id} className="flex gap-3 border-t border-stone-100 pt-3">
+              <div key={key} className="flex gap-3 border-t border-stone-100 pt-3">
                 {item.image && (
                   // eslint-disable-next-line @next/next/no-img-element -- photos come from our API
                   <img src={item.image} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
@@ -49,29 +52,41 @@ export default function CartPage() {
                   <Link href={`/products/${item.product_id}`} className="line-clamp-2 font-semibold">
                     {item.title}
                   </Link>
-                  <p className="text-stone-500">
+                  <p className="flex flex-wrap gap-1 text-stone-500">
                     {formatPrice(item.price, locale)} / {unit(item.unit)}
+                    {item.kind === "wholesale" && <span className="rounded bg-gur-light px-1.5 text-sm text-gur">{t("buy.wholesale")}</span>}
+                    {item.offer_id && <span className="rounded bg-gur-light px-1.5 text-sm text-gur">{t("cart.agreedPrice")}</span>}
                   </p>
                   <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setQty(item.product_id, Math.max(step, money(item.qty - step)))}
-                      className="h-10 w-10 rounded-full bg-stone-100 text-xl"
-                      aria-label="-"
-                    >
-                      −
-                    </button>
-                    <span className="min-w-16 text-center font-bold">
-                      {formatNumber(item.qty, locale)} {unit(item.unit)}
-                    </span>
-                    <button
-                      onClick={() => setQty(item.product_id, Math.min(item.stock, money(item.qty + step)))}
-                      disabled={item.qty + step > item.stock}
-                      className="h-10 w-10 rounded-full bg-stone-100 text-xl disabled:opacity-40"
-                      aria-label="+"
-                    >
-                      +
-                    </button>
-                    <button onClick={() => removeItem(item.product_id)} className="ml-auto text-red-700">
+                    {item.offer_id ? (
+                      // Agreed bargain: the quantity is part of the deal
+                      <span className="font-bold">
+                        {formatNumber(item.qty, locale)} {unit(item.unit)}
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => setQty(key, Math.max(min, money(item.qty - step)))}
+                          disabled={item.qty - step < min}
+                          className="h-11 w-11 rounded-full bg-stone-100 text-xl disabled:opacity-40"
+                          aria-label="-"
+                        >
+                          −
+                        </button>
+                        <span className="min-w-16 text-center font-bold">
+                          {formatNumber(item.qty, locale)} {unit(item.unit)}
+                        </span>
+                        <button
+                          onClick={() => setQty(key, Math.min(max, money(item.qty + step)))}
+                          disabled={item.qty + step > max}
+                          className="h-11 w-11 rounded-full bg-stone-100 text-xl disabled:opacity-40"
+                          aria-label="+"
+                        >
+                          +
+                        </button>
+                      </>
+                    )}
+                    <button onClick={() => removeItem(key)} className="ml-auto text-red-700">
                       {t("cart.remove")}
                     </button>
                   </div>
@@ -93,7 +108,7 @@ export default function CartPage() {
           <span className="font-bold">{formatPrice(total, locale)}</span>
         </p>
         <p className="text-sm text-stone-500">{t("cart.deliveryNote")}</p>
-        <Link href="/checkout" className="block rounded-xl bg-brand py-3 text-center text-lg font-semibold text-white">
+        <Link href="/checkout" className="block rounded-xl bg-brand py-3.5 text-center text-lg font-semibold text-white">
           {t("cart.checkout")} →
         </Link>
       </div>

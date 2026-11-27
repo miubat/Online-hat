@@ -8,7 +8,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { api } from "@/lib/api";
 import { useAuthApi } from "@/lib/useAuthApi";
 import { cart, session, lastAddress, useSaved } from "@/lib/store";
-import { groupByShop, money } from "@/lib/cart";
+import { groupByShop, money, toOrderItem, KG_PER_UNIT } from "@/lib/cart";
 import { formatPrice, localName } from "@/lib/format";
 import { useErrorText } from "@/lib/errors";
 import NeedLogin from "@/components/NeedLogin";
@@ -83,7 +83,7 @@ function CheckoutForm({ user, items }) {
       await authApi("/api/orders", {
         method: "POST",
         body: {
-          items: items.map((i) => ({ product_id: i.product_id, qty: i.qty })),
+          items: items.map(toOrderItem), // retail, wholesale or an agreed bargain
           address: { ...address, district_id: Number(address.district_id) },
           payment_method: "cod",
         },
@@ -93,11 +93,14 @@ function CheckoutForm({ user, items }) {
       router.push("/orders?placed=1");
     } catch (err) {
       // Say which product has the problem, e.g. "Patali Gur: Not enough stock"
-      const item = items.find((i) => i.product_id === err.data?.product_id);
+      const item = items.find(
+        (i) => (err.data?.offer_id && i.offer_id === err.data.offer_id) || (!i.offer_id && i.product_id === err.data?.product_id)
+      );
       setError(item ? t("checkout.itemProblem", { title: item.title, error: errorText(err) }) : errorText(err));
-      // Out of stock: lower the cart to what is left, so the buyer can try again
-      if (item && err.code === "OUT_OF_STOCK" && err.data.available > 0) {
-        cart.set(cart.get().map((i) => (i === item ? { ...i, stock: err.data.available, qty: Math.min(i.qty, err.data.available) } : i)));
+      // Out of stock: lower the cart to what is left (stock is in kg for wholesale), so the buyer can try again
+      if (item && !item.offer_id && err.code === "OUT_OF_STOCK" && err.data.available > 0) {
+        const max = item.kind === "wholesale" ? Math.floor(err.data.available / KG_PER_UNIT[item.unit]) : err.data.available;
+        cart.set(cart.get().map((i) => (i === item ? { ...i, maxQty: max, qty: Math.min(i.qty, max) } : i)));
       }
       setBusy(false);
     }

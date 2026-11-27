@@ -38,19 +38,22 @@ async function apiLogin(phone, role, name) {
   return (await api("PUT", "/api/auth/role", { body: { role, name }, token })).token;
 }
 
-// A seller with a shop and one product. Returns { token, shop, product }
-async function makeSellerWithProduct({ title, price = 120, unit = "kg", stock = 20 } = {}) {
-  const token = await apiLogin(randomPhone("018"), "seller", "Test Seller");
+// A seller with a shop and one product. Returns { phone, token, shop, product }
+// wholesale: e.g. { price: 7000, min_qty: 2 } (per mon)
+async function makeSellerWithProduct({ title, price = 120, unit = "kg", stock = 20, wholesale } = {}) {
+  const phone = randomPhone("018");
+  const token = await apiLogin(phone, "seller", "Test Seller");
   const { shop } = await api("PUT", "/api/seller/shop", { body: { shop_name: `Shop ${Date.now()}`, district_id: 1 }, token });
 
   const { categories } = await api("GET", "/api/categories");
   const form = new FormData();
   const fields = { title, category_id: categories[0].children[0].id, retail_price: price, retail_unit: unit, stock };
+  if (wholesale) Object.assign(fields, { wholesale_price: wholesale.price, wholesale_unit: "mon", min_wholesale_qty: wholesale.min_qty });
   for (const [k, v] of Object.entries(fields)) form.append(k, String(v));
   form.append("photos", new Blob([fs.readFileSync(SMALL_PHOTO)], { type: "image/png" }), "photo.png");
   const { product } = await api("POST", "/api/seller/products", { form, token });
 
-  return { token, shop, product };
+  return { phone, token, shop, product };
 }
 
 // ---- Steps in the browser ----

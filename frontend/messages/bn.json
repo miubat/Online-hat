@@ -8,7 +8,8 @@
     "home": "হোম",
     "search": "খুঁজুন",
     "cart": "কার্ট",
-    "account": "আমার"
+    "account": "আমার",
+    "dordam": "দরদাম"
   },
   "common": {
     "loading": "লোড হচ্ছে...",
@@ -168,7 +169,22 @@
     "CATEGORY_EXISTS": "এই ইংরেজি নামে ক্যাটাগরি আছে",
     "CATEGORY_IN_USE": "এই ক্যাটাগরিতে পণ্য বা উপ-ক্যাটাগরি আছে, মোছা যাবে না",
     "INVALID_PARENT": "শুধু উপরের ক্যাটাগরির ভেতরে যোগ করা যায়",
-    "INVALID_FAMOUS_PRODUCTS": "২৫৫ অক্ষরের মধ্যে লিখুন"
+    "INVALID_FAMOUS_PRODUCTS": "২৫৫ অক্ষরের মধ্যে লিখুন",
+    "FIXED_PRICE": "এই পণ্যে দাম ফিক্সড",
+    "PRICE_NOT_LOWER": "বিক্রেতার দামের চেয়ে কম বলুন, নয়তো সরাসরি কিনুন",
+    "PRICE_TOO_LOW": "এত কম দাম বলা যাবে না (কমপক্ষে ৳{min_price})",
+    "OFFER_EXISTS": "এই পণ্যে আপনার দরদাম আগেই চলছে",
+    "NOT_YOUR_TURN": "এখন অন্যজনের উত্তরের পালা",
+    "OFFER_CLOSED": "এই দরদাম শেষ হয়ে গেছে",
+    "NO_MORE_COUNTERS": "আর দর বলা যাবে না, রাজি বা না বলুন",
+    "INVALID_COUNTER": "এই দাম বলা যাবে না (৳{min} থেকে ৳{max} এর মধ্যে বলুন)",
+    "INVALID_PRICE": "সঠিক দাম লিখুন",
+    "OFFER_NOT_AGREED": "দরদামের সময় শেষ বা আগেই অর্ডার হয়েছে",
+    "BELOW_MIN_QTY": "পাইকারিতে কমপক্ষে {min_qty} নিতে হবে",
+    "WHOLESALE_NOT_AVAILABLE": "এই পণ্যে পাইকারি দাম নেই",
+    "WHOLESALE_NEEDS_KG": "পাইকারি দাম শুধু কেজির পণ্যে দেওয়া যায়",
+    "DUPLICATE_ITEM": "একই পণ্য কার্টে দুবার আছে",
+    "OFFER_NOT_FOUND": "দরদাম পাওয়া যায়নি"
   },
   "cart": {
     "title": "আমার কার্ট",
@@ -179,7 +195,8 @@
     "fromShop": "{shop} থেকে",
     "deliveryNote": "ডেলিভারি চার্জ ঠিকানা দেওয়ার পর দেখাবে",
     "checkout": "অর্ডার করতে এগিয়ে যান",
-    "maxStock": "সর্বোচ্চ {qty} {unit}"
+    "maxStock": "সর্বোচ্চ {qty} {unit}",
+    "agreedPrice": "দরদামের দাম 🤝"
   },
   "checkout": {
     "title": "ঠিকানা ও অর্ডার",
@@ -321,7 +338,9 @@
       "show": "আবার চালু করুন",
       "removePhoto": "ছবি সরান",
       "empty": "এখনো কোনো পণ্য নেই",
-      "photoNeeded": "অন্তত ১টি ছবি দিন"
+      "photoNeeded": "অন্তত ১টি ছবি দিন",
+      "negotiable": "দরদাম চলবে (হাটের মতো)",
+      "negotiableHint": "বন্ধ করলে দাম ফিক্সড থাকবে"
     },
     "nid": {
       "title": "NID দিয়ে যাচাই",
@@ -408,5 +427,54 @@
       "feature": "বাছাই করুন ★",
       "unfeature": "বাদ দিন"
     }
+  },
+  "buy": {
+    "retail": "খুচরা",
+    "wholesale": "পাইকারি",
+    "howMuch": "কতটুকু নেবেন?",
+    "total": "মোট",
+    "dordam": "দরদাম করুন",
+    "fixedPrice": "দাম ফিক্সড, দরদাম হবে না",
+    "dordamOn": "দরদাম চলে",
+    "yourPrice": "আপনার দাম (প্রতি {unit})",
+    "sellerPrice": "বিক্রেতার দাম ৳{price}",
+    "orType": "অথবা নিজে লিখুন",
+    "send": "দাম পাঠান",
+    "sent": "দাম পাঠানো হয়েছে! বিক্রেতা উত্তর দিলে SMS পাবেন।",
+    "seeDordam": "আমার দরদাম দেখুন",
+    "loginToDordam": "দরদাম করতে লগইন করুন",
+    "minQty": "পাইকারি কমপক্ষে {qty} {unit}"
+  },
+  "dordam": {
+    "title": "দরদাম",
+    "asBuyer": "আমি কিনছি",
+    "asSeller": "আমার দোকানে",
+    "empty": "কোনো দরদাম নেই",
+    "emptyHint": "পছন্দের পণ্যে গিয়ে \"দরদাম করুন\" চাপুন",
+    "needLogin": "দরদাম দেখতে লগইন করুন",
+    "you": "আপনি",
+    "buyer": "ক্রেতা",
+    "seller": "বিক্রেতা",
+    "said": "{who}: ৳{price}",
+    "agreed": "{who} রাজি ✓",
+    "refused": "{who} রাজি নন ✗",
+    "status": {
+      "open": "চলছে",
+      "accepted": "দাম মিলেছে 🤝",
+      "rejected": "হয়নি",
+      "expired": "সময় শেষ",
+      "ordered": "অর্ডার হয়েছে"
+    },
+    "yourTurn": "আপনার উত্তরের অপেক্ষা",
+    "waiting": "অন্যজনের উত্তরের অপেক্ষা",
+    "hoursLeft": "{hours} ঘণ্টা বাকি",
+    "accept": "রাজি ৳{price}",
+    "reject": "না",
+    "myPrice": "আমার দাম",
+    "sendPrice": "এই দাম বলুন",
+    "lastMove": "এটাই শেষ দর, এরপর বিক্রেতা শুধু রাজি/না বলবেন",
+    "buyNow": "এখনই কিনুন ৳{price}/{unit}",
+    "toPay": "{qty} {unit} × ৳{price} = ৳{total}",
+    "yourTurnCount": "{count, plural, other {#টি দরদামের উত্তর দিন}}"
   }
 }

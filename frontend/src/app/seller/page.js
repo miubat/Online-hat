@@ -19,11 +19,13 @@ export default function SellerHomePage() {
 
 function SellerHome() {
   const t = useTranslations("seller");
+  const tDordam = useTranslations("dordam");
   const authApi = useAuthApi();
   const errorText = useErrorText();
   const [shop, setShop] = useState(undefined); // undefined = loading, null = no shop yet
   const [newOrders, setNewOrders] = useState(0);
   const [verification, setVerification] = useState(null);
+  const [bargains, setBargains] = useState(0); // waiting for my answer
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -32,6 +34,7 @@ function SellerHome() {
       .catch((err) => (err.status === 404 ? setShop(null) : setError(errorText(err))));
     authApi("/api/seller/orders?status=pending").then((d) => setNewOrders(d.orders.length)).catch(() => {});
     authApi("/api/seller/verification").then((d) => setVerification(d.verification)).catch(() => {});
+    authApi("/api/offers?as=seller").then((d) => setBargains(d.offers.filter((o) => o.my_turn).length)).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
   }, []);
 
@@ -58,6 +61,12 @@ function SellerHome() {
       {newOrders > 0 && (
         <Link href="/seller/orders" className="block rounded-2xl bg-gur p-4 text-lg font-bold text-white">
           🔔 {t("newOrders", { count: newOrders })} →
+        </Link>
+      )}
+
+      {bargains > 0 && (
+        <Link href="/dordam" className="block rounded-2xl border-2 border-gur bg-gur-light p-4 text-lg font-bold text-gur">
+          🤝 {tDordam("yourTurnCount", { count: bargains })} →
         </Link>
       )}
 

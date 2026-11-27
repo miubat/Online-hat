@@ -29,11 +29,12 @@ export default function ProductCard({ product }) {
           {product.shop.verified && <span className="text-brand">✓ {t("common.verified")}</span>}
         </p>
         <Rating rating={product.shop.rating} small />
-        {product.wholesale && (
-          <span className="inline-block rounded bg-gur-light px-2 py-0.5 text-xs font-medium text-gur">
-            {t("product.wholesale")}
-          </span>
-        )}
+        <p className="flex flex-wrap gap-1">
+          {product.wholesale && (
+            <span className="rounded bg-gur-light px-2 py-0.5 text-xs font-medium text-gur">{t("product.wholesale")}</span>
+          )}
+          {product.negotiable && <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">🤝 {t("buy.dordamOn")}</span>}
+        </p>
       </div>
     </Link>
   );

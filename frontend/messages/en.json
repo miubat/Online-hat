@@ -8,7 +8,8 @@
     "home": "Home",
     "search": "Search",
     "cart": "Cart",
-    "account": "Me"
+    "account": "Me",
+    "dordam": "Bargain"
   },
   "common": {
     "loading": "Loading...",
@@ -168,7 +169,22 @@
     "CATEGORY_EXISTS": "A category with this English name exists",
     "CATEGORY_IN_USE": "It has products or sub-categories, can't delete",
     "INVALID_PARENT": "You can only add inside a top category",
-    "INVALID_FAMOUS_PRODUCTS": "Keep it under 255 letters"
+    "INVALID_FAMOUS_PRODUCTS": "Keep it under 255 letters",
+    "FIXED_PRICE": "This product has a fixed price",
+    "PRICE_NOT_LOWER": "Offer less than the seller's price, or just buy",
+    "PRICE_TOO_LOW": "Too low (at least ৳{min_price})",
+    "OFFER_EXISTS": "You already have a bargain on this product",
+    "NOT_YOUR_TURN": "Waiting for the other side",
+    "OFFER_CLOSED": "This bargain is over",
+    "NO_MORE_COUNTERS": "No more prices; say yes or no",
+    "INVALID_COUNTER": "Say a price between ৳{min} and ৳{max}",
+    "INVALID_PRICE": "Enter a valid price",
+    "OFFER_NOT_AGREED": "The bargain ran out or is already ordered",
+    "BELOW_MIN_QTY": "Wholesale needs at least {min_qty}",
+    "WHOLESALE_NOT_AVAILABLE": "No wholesale price for this product",
+    "WHOLESALE_NEEDS_KG": "Wholesale price only for products sold by kg",
+    "DUPLICATE_ITEM": "The same product is twice in the cart",
+    "OFFER_NOT_FOUND": "Bargain not found"
   },
   "cart": {
     "title": "My cart",
@@ -179,7 +195,8 @@
     "fromShop": "From {shop}",
     "deliveryNote": "Delivery fee is shown after you add the address",
     "checkout": "Continue to order",
-    "maxStock": "Max {qty} {unit}"
+    "maxStock": "Max {qty} {unit}",
+    "agreedPrice": "Bargain price 🤝"
   },
   "checkout": {
     "title": "Address and order",
@@ -321,7 +338,9 @@
       "show": "Show again",
       "removePhoto": "Remove photo",
       "empty": "No products yet",
-      "photoNeeded": "Add at least 1 photo"
+      "photoNeeded": "Add at least 1 photo",
+      "negotiable": "Allow bargaining (like a haat)",
+      "negotiableHint": "Off means a fixed price"
     },
     "nid": {
       "title": "Verify with NID",
@@ -408,5 +427,54 @@
       "feature": "Feature ★",
       "unfeature": "Remove"
     }
+  },
+  "buy": {
+    "retail": "Retail",
+    "wholesale": "Wholesale",
+    "howMuch": "How much?",
+    "total": "Total",
+    "dordam": "Bargain",
+    "fixedPrice": "Fixed price, no bargaining",
+    "dordamOn": "Bargaining on",
+    "yourPrice": "Your price (per {unit})",
+    "sellerPrice": "Seller's price ৳{price}",
+    "orType": "or type your own",
+    "send": "Send price",
+    "sent": "Price sent! You will get an SMS when the seller answers.",
+    "seeDordam": "See my bargains",
+    "loginToDordam": "Log in to bargain",
+    "minQty": "Wholesale at least {qty} {unit}"
+  },
+  "dordam": {
+    "title": "Bargains",
+    "asBuyer": "I'm buying",
+    "asSeller": "My shop",
+    "empty": "No bargains",
+    "emptyHint": "Open a product and tap \"Bargain\"",
+    "needLogin": "Log in to see your bargains",
+    "you": "You",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "said": "{who}: ৳{price}",
+    "agreed": "{who} agreed ✓",
+    "refused": "{who} said no ✗",
+    "status": {
+      "open": "Going on",
+      "accepted": "Price agreed 🤝",
+      "rejected": "No deal",
+      "expired": "Time over",
+      "ordered": "Ordered"
+    },
+    "yourTurn": "Waiting for your answer",
+    "waiting": "Waiting for the other side",
+    "hoursLeft": "{hours} hours left",
+    "accept": "Agree ৳{price}",
+    "reject": "No",
+    "myPrice": "My price",
+    "sendPrice": "Say this price",
+    "lastMove": "This is the last price; then the seller can only say yes or no",
+    "buyNow": "Buy now ৳{price}/{unit}",
+    "toPay": "{qty} {unit} × ৳{price} = ৳{total}",
+    "yourTurnCount": "{count, plural, one {# bargain needs your answer} other {# bargains need your answer}}"
   }
 }

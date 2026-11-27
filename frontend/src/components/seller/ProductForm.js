@@ -41,6 +41,7 @@ export default function ProductForm({ product }) {
     wholesale_price: product?.wholesale?.price ?? "",
     wholesale_unit: product?.wholesale?.unit || "mon",
     min_wholesale_qty: product?.wholesale?.min_qty ?? "",
+    negotiable: product ? product.negotiable : true, // FR-27: bargaining on by default
   });
 
   useEffect(() => {
@@ -89,11 +90,13 @@ export default function ProductForm({ product }) {
       const form = new FormData();
       for (const key of ["title", "category_id", "description", "retail_price", "retail_unit", "stock"]) form.append(key, v[key]);
       // No wholesale: send an empty price, which removes it
-      form.append("wholesale_price", v.hasWholesale ? v.wholesale_price : "");
-      if (v.hasWholesale) {
+      const wholesale = v.hasWholesale && v.retail_unit === "kg";
+      form.append("wholesale_price", wholesale ? v.wholesale_price : "");
+      if (wholesale) {
         form.append("wholesale_unit", v.wholesale_unit);
         form.append("min_wholesale_qty", v.min_wholesale_qty);
       }
+      form.append("negotiable", String(v.negotiable));
       for (const photo of newPhotos) form.append("photos", await shrinkPhoto(photo));
 
       if (isNew) await authApi("/api/seller/products", { method: "POST", form });
@@ -205,10 +208,21 @@ export default function ProductForm({ product }) {
           </div>
 
           <label className="flex items-center gap-3 rounded-xl bg-gur-light p-3 text-gur">
-            <input type="checkbox" checked={v.hasWholesale} onChange={set("hasWholesale")} className="h-6 w-6 accent-gur" />
-            <span className="font-semibold">{tp("wholesale")}</span>
+            <input type="checkbox" checked={v.negotiable} onChange={set("negotiable")} className="h-6 w-6 accent-gur" />
+            <span>
+              <span className="block font-semibold">🤝 {tp("negotiable")}</span>
+              <span className="text-sm">{tp("negotiableHint")}</span>
+            </span>
           </label>
-          {v.hasWholesale && (
+
+          {/* Wholesale (per mon/kg) only for products sold by kg */}
+          {v.retail_unit === "kg" && (
+            <label className="flex items-center gap-3 rounded-xl bg-gur-light p-3 text-gur">
+              <input type="checkbox" checked={v.hasWholesale} onChange={set("hasWholesale")} className="h-6 w-6 accent-gur" />
+              <span className="font-semibold">{tp("wholesale")}</span>
+            </label>
+          )}
+          {v.hasWholesale && v.retail_unit === "kg" && (
             <div className="grid grid-cols-2 gap-3">
               <label>
                 {tp("wholesalePrice")}
