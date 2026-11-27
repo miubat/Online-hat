@@ -69,7 +69,7 @@ test("buyer posts a need, seller offers, buyer takes it and orders", async ({ pa
 
 test("the board is open to everyone and links to the form", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: bn.rfq.banner }).click();
+  await page.getByRole("link", { name: bn.rfq.banner.replace("📢 ", "") }).click(); // the 📢 is a picture, not part of the name
   await expect(page).toHaveURL(/\/requests$/);
   await expect(page.getByRole("heading", { name: new RegExp(bn.rfq.title) })).toBeVisible();
 });

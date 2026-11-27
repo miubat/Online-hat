@@ -10,7 +10,7 @@ test("seller opens a shop, adds a product, and handles an order", async ({ page 
 
   // Log in from the seller page and choose "I want to sell"
   await page.goto("/seller");
-  await page.getByRole("link", { name: bn.login.title }).click();
+  await page.getByRole("link", { name: bn.pitch.cta }).click(); // the big "open your shop" button
   await uiLogin(page, randomPhone("013"), { role: "seller", name: "UI Seller" });
 
   // First time: open the shop

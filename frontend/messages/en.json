@@ -567,5 +567,34 @@
     "shopOrders": "Shop orders",
     "verification": "Verification",
     "more": "More"
+  },
+  "hero": {
+    "title": "From the field, straight to you",
+    "text": "Pure produce from farmers and makers across the country — retail or wholesale, bargain like at the village haat.",
+    "buy": "I want to buy",
+    "sell": "I want to sell",
+    "trust1": "Verified sellers",
+    "trust2": "Haat-style bargaining",
+    "trust3": "Cash on delivery",
+    "trust4": "All over Bangladesh",
+    "stats": "{products} products · from {districts} districts"
+  },
+  "pitch": {
+    "badge": "For farmers and makers",
+    "title": "Sell your produce all over the country",
+    "text": "Set your own price without middlemen. From Dhaka to every district — new buyers will find you.",
+    "step1": "Take photos",
+    "step1Hint": "With your phone camera",
+    "step2": "Set prices",
+    "step2Hint": "Retail and wholesale",
+    "step3": "Get orders",
+    "step3Hint": "SMS alerts, cash on delivery",
+    "free": "No commission for the first 6 months",
+    "cta": "Open your shop today — free",
+    "why1": "Your own shop link to share on Facebook",
+    "why2": "Haat-style bargaining and wholesale requests",
+    "why3": "Verified badge builds buyer trust",
+    "why4": "Phone help when you get stuck",
+    "already": "Already a seller? Log in"
   }
 }
