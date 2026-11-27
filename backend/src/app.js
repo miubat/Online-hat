@@ -26,6 +26,9 @@ app.use('/api/districts', districtRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+
+// Test helpers (e.g. read sent SMS); never in production
+if (process.env.NODE_ENV !== 'production') app.use('/api/dev', require('./routes/dev'));
 app.use('/api/seller', sellerRoutes);
 app.use('/api/shops', shopRoutes);
 app.use('/api/admin', adminRoutes);

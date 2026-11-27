@@ -6,6 +6,7 @@ const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { normalizePhone } = require('../services/phone');
 const { deliveryFee, money, findOrders, orderJson, changeStatus } = require('../services/orders');
+const { notifyOrder } = require('../services/notify');
 
 const router = express.Router();
 
@@ -137,6 +138,9 @@ router.post('/', async (req, res) => {
     }
 
     await conn.commit();
+
+    // FR-20: SMS to seller and buyer for each order
+    for (const id of orderIds) await notifyOrder(id, 'placed');
 
     const orders = (await findOrders('o.id IN (?)', [orderIds])).map(orderJson);
     const grandTotal = money(orders.reduce((sum, o) => sum + o.total, 0));

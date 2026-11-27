@@ -1,6 +1,7 @@
 // FR-15: read orders and turn DB rows into clean JSON
 // FR-19: move an order to its next status, cancel and put stock back
 const db = require('../db');
+const { notifyOrder } = require('./notify');
 
 // Fixed fee until the courier API (FR-22): inside Dhaka district vs outside
 function deliveryFee(districtNameEn) {
@@ -123,6 +124,8 @@ async function changeStatus(orderId, owner, newStatus, extra = {}, allowedFrom =
     }
 
     await conn.commit();
+    await notifyOrder(order.id, newStatus); // FR-20: tell the other side by SMS
+
     const [updated] = await findOrders('o.id = ?', [order.id]);
     return { order: orderJson(updated) };
   } catch (err) {

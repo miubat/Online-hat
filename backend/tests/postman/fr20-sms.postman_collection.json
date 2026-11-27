@@ -1,0 +1,876 @@
+{
+  "info": {
+    "name": "Kheto FR-20 SMS notifications",
+    "description": "API tests for FR-20. Reads sent SMS from the dev-only /api/dev/sms. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '016' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneBuyer'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"SMS Shop\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "SMS Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "250",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "20",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p1', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dev SMS - bad phone",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone=123",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PHONE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PHONE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - buyer places o1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 2}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01744444444\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o1', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - seller got: নতুন অর্ডার / ৳560",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o1'));",
+              "  pm.expect(last.message).to.include(\"নতুন অর্ডার\");",
+              "  pm.expect(last.message).to.include(\"৳560\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got: নেওয়া হয়েছে / SMS Shop / ৳560",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o1'));",
+              "  pm.expect(last.message).to.include(\"নেওয়া হয়েছে\");",
+              "  pm.expect(last.message).to.include(\"SMS Shop\");",
+              "  pm.expect(last.message).to.include(\"৳560\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - count seller messages",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('sellerCount', pm.response.json().messages.length);",
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller confirms o1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got: confirm / SMS Shop",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o1'));",
+              "  pm.expect(last.message).to.include(\"confirm\");",
+              "  pm.expect(last.message).to.include(\"SMS Shop\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller ships o1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/ship",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"courier\": \"Steadfast\", \"tracking_number\": \"SF-778899\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got: Steadfast / SF-778899",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o1'));",
+              "  pm.expect(last.message).to.include(\"Steadfast\");",
+              "  pm.expect(last.message).to.include(\"SF-778899\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller delivers o1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/deliver",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got: পৌঁছেছে",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o1'));",
+              "  pm.expect(last.message).to.include(\"পৌঁছেছে\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - seller got 0 new",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('seller got 0 new SMS', () => pm.expect(pm.response.json().messages.length).to.eql(Number(pm.collectionVariables.get('sellerCount')) + 0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - buyer places o2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01744444444\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o2', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancels o2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o2}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"মাল শেষ\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got: বাতিল / মাল শেষ",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o2'));",
+              "  pm.expect(last.message).to.include(\"বাতিল\");",
+              "  pm.expect(last.message).to.include(\"মাল শেষ\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - buyer places o3",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01744444444\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o3', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer cancels o3",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{o3}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - seller got: ক্রেতা / বাতিল",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const msgs = pm.response.json().messages;",
+              "const last = msgs[msgs.length - 1];",
+              "pm.test('newest SMS is right', () => {",
+              "  pm.expect(last.message).to.include('#' + pm.collectionVariables.get('o3'));",
+              "  pm.expect(last.message).to.include(\"ক্রেতা\");",
+              "  pm.expect(last.message).to.include(\"বাতিল\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - count buyer messages",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('buyerCount', pm.response.json().messages.length);",
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller tries to confirm a cancelled order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o3}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer got 0 new",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('buyer got 0 new SMS', () => pm.expect(pm.response.json().messages.length).to.eql(Number(pm.collectionVariables.get('buyerCount')) + 0));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

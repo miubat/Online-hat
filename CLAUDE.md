@@ -13,6 +13,7 @@ Farmer-to-buyer agri marketplace for Bangladesh. Full spec: docs/SRS.md
 - `npm test` runs the Newman API tests (server must be running, NODE_ENV not production)
 - Tests are Postman collections in `backend/tests/postman/`, one per FR; `tests/run-all.js` runs them all and makes a fresh admin each run
 - DB changes: new tables go in `db/schema.sql`; changes to existing tables go in a new numbered file in `db/migrations/` (runs once via `npm run db:init`); starting data in `db/seeds/`
+- SMS is a console stub (`src/services/sms.js`); in non-production, tests read sent SMS from `GET /api/dev/sms?phone=`
 - Photos: public in `backend/uploads/` (served at /uploads), private (NID) in `backend/private/` (admin-only routes)
 
 ## Rules
