@@ -1,0 +1,957 @@
+{
+  "info": {
+    "name": "Kheto FR-04 Seller shop profile",
+    "description": "API tests for FR-04. Needs the server running in non-production mode. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '019' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  pm.collectionVariables.set('phoneSeller', randomPhone());",
+          "  pm.collectionVariables.set('phoneBuyer', randomPhone());",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Districts - list all 64",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const list = pm.response.json().districts;",
+              "pm.test('200 with 64 districts', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(list.length).to.eql(64);",
+              "});",
+              "const jashore = list.find((d) => d.name_en === 'Jashore');",
+              "pm.test('Jashore has Bangla name', () => pm.expect(jashore.name_bn).to.eql('যশোর'));",
+              "pm.collectionVariables.set('jashoreId', jashore.id);",
+              "pm.collectionVariables.set('natoreId', list.find((d) => d.name_en === 'Natore').id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My shop - no token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 UNAUTHORIZED', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My shop - buyer is blocked",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - buyer is blocked",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Test\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My shop - none yet",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 SHOP_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('SHOP_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - missing shop name",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"district_id\": \"{{jashoreId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_SHOP_NAME', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_SHOP_NAME');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - unknown district",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Gur Ghor\", \"district_id\": 999999}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_DISTRICT', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_DISTRICT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - bad shop link",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Gur Ghor\", \"district_id\": \"{{jashoreId}}\", \"slug\": \"Bad Link!\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_SLUG', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_SLUG');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - reserved shop link",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Gur Ghor\", \"district_id\": \"{{jashoreId}}\", \"slug\": \"admin\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 SLUG_TAKEN', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('SLUG_TAKEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - text file is not a photo",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "shop_name",
+              "value": "Gur Ghor",
+              "type": "text"
+            },
+            {
+              "key": "district_id",
+              "value": "{{jashoreId}}",
+              "type": "text"
+            },
+            {
+              "key": "photo",
+              "type": "file",
+              "src": "files/notes.txt"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_FILE_TYPE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_FILE_TYPE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - photo too large",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "shop_name",
+              "value": "Gur Ghor",
+              "type": "text"
+            },
+            {
+              "key": "district_id",
+              "value": "{{jashoreId}}",
+              "type": "text"
+            },
+            {
+              "key": "photo",
+              "type": "file",
+              "src": "files/big.jpg"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 FILE_TOO_LARGE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('FILE_TOO_LARGE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - create with Bangla name and photo",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "shop_name",
+              "value": "  খেজুর গুড় ঘর ",
+              "type": "text"
+            },
+            {
+              "key": "district_id",
+              "value": "{{jashoreId}}",
+              "type": "text"
+            },
+            {
+              "key": "upazila",
+              "value": "Manirampur",
+              "type": "text"
+            },
+            {
+              "key": "bio",
+              "value": "তিন পুরুষ ধরে খাঁটি খেজুর গুড় বানাই",
+              "type": "text"
+            },
+            {
+              "key": "photo",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const shop = pm.response.json().shop;",
+              "pm.test('201 created', () => pm.response.to.have.status(201));",
+              "pm.test('fields saved', () => {",
+              "  pm.expect(shop.shop_name).to.eql('খেজুর গুড় ঘর');",
+              "  pm.expect(shop.district_en).to.eql('Jashore');",
+              "  pm.expect(shop.district_bn).to.eql('যশোর');",
+              "  pm.expect(shop.upazila).to.eql('Manirampur');",
+              "  pm.expect(shop.verified).to.eql(false);",
+              "});",
+              "pm.test('Bangla name gets a safe link', () => pm.expect(shop.slug).to.match(/^shop(-\\d+)?$/));",
+              "pm.test('photo saved', () => pm.expect(shop.photo).to.match(/^\\/uploads\\/shops\\/[a-f0-9]{32}\\.png$/));",
+              "pm.test('no private fields', () => pm.expect(shop).to.not.have.property('user_id'));",
+              "pm.collectionVariables.set('oldPhoto', shop.photo);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Photo - can be opened",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{oldPhoto}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 png image', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png');",
+              "  pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - update link and story only",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"slug\": \"{{slug}}\", \"bio\": \"নতুন গল্প\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A unique link for each run",
+              "pm.collectionVariables.set('slug', 'gur-ghor-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const shop = pm.response.json().shop;",
+              "pm.test('200 updated', () => pm.response.to.have.status(200));",
+              "pm.test('new link and story, old name and photo kept', () => {",
+              "  pm.expect(shop.slug).to.eql(pm.collectionVariables.get('slug'));",
+              "  pm.expect(shop.bio).to.eql('নতুন গল্প');",
+              "  pm.expect(shop.shop_name).to.eql('খেজুর গুড় ঘর');",
+              "  pm.expect(shop.photo).to.eql(pm.collectionVariables.get('oldPhoto'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My shop - shows saved shop",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 my shop', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().shop.slug).to.eql(pm.collectionVariables.get('slug'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public shop - open by link (uppercase works)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/shops/{{slugUpper}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('slugUpper', pm.collectionVariables.get('slug').toUpperCase());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const shop = pm.response.json().shop;",
+              "pm.test('200 public shop', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(shop.shop_name).to.eql('খেজুর গুড় ঘর');",
+              "  pm.expect(shop).to.not.have.property('user_id');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public shop - unknown link",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/shops/no-such-shop-xyz",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 SHOP_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('SHOP_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - new photo replaces old one",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "photo",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const shop = pm.response.json().shop;",
+              "pm.test('200 with a new photo', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(shop.photo).to.match(/^\\/uploads\\/shops\\//);",
+              "  pm.expect(shop.photo).to.not.eql(pm.collectionVariables.get('oldPhoto'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Photo - old one is deleted",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}{{oldPhoto}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 old photo gone', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - upgrade to seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - link already used by another seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Another Shop\", \"district_id\": \"{{natoreId}}\", \"slug\": \"{{slug}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 SLUG_TAKEN', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('SLUG_TAKEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Save shop - English name makes a link from the name",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Natore Gur House!\", \"district_id\": \"{{natoreId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const shop = pm.response.json().shop;",
+              "pm.test('201 created', () => pm.response.to.have.status(201));",
+              "pm.test('link from name', () => pm.expect(shop.slug).to.match(/^natore-gur-house(-\\d+)?$/));",
+              "pm.test('no photo is fine', () => pm.expect(shop.photo).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

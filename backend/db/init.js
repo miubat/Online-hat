@@ -1,4 +1,4 @@
-// Creates the database (if missing) and runs schema.sql
+// Creates the database (if missing), runs schema.sql, then every file in seeds/
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +19,12 @@ async function init() {
 
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   await conn.query(sql);
+
+  // Seed data (each seed file is safe to run again)
+  const seedDir = path.join(__dirname, 'seeds');
+  for (const file of fs.readdirSync(seedDir).filter((f) => f.endsWith('.sql')).sort()) {
+    await conn.query(fs.readFileSync(path.join(seedDir, file), 'utf8'));
+  }
 
   console.log(`Database "${db}" is ready`);
   await conn.end();

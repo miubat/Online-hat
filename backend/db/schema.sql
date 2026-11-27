@@ -25,3 +25,28 @@ CREATE TABLE IF NOT EXISTS otp_codes (
 -- FR-03: role stays NULL until the user picks buyer or seller
 -- (MODIFY is safe to run again; it updates databases made before FR-03)
 ALTER TABLE users MODIFY role ENUM('buyer','seller','admin') NULL DEFAULT NULL;
+
+-- FR-04: districts for the shop address and district browse
+CREATE TABLE IF NOT EXISTS districts (
+  id              INT AUTO_INCREMENT PRIMARY KEY,
+  name_bn         VARCHAR(50) NOT NULL,
+  name_en         VARCHAR(50) NOT NULL UNIQUE,
+  division        VARCHAR(20) NOT NULL,          -- English key, e.g. Dhaka
+  famous_products VARCHAR(255) NULL              -- filled later by admin
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-04: one shop per seller; slug is the shop link (site.com/<slug>)
+CREATE TABLE IF NOT EXISTS sellers (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT NOT NULL UNIQUE,
+  shop_name   VARCHAR(100) NOT NULL,
+  slug        VARCHAR(60) NOT NULL UNIQUE,
+  district_id INT NOT NULL,
+  upazila     VARCHAR(50) NULL,
+  bio         VARCHAR(500) NULL,                 -- short story
+  photo       VARCHAR(255) NULL,                 -- e.g. /uploads/shops/abc.jpg
+  verified    BOOLEAN NOT NULL DEFAULT FALSE,    -- set by admin in FR-05
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (district_id) REFERENCES districts(id)
+) DEFAULT CHARSET = utf8mb4;

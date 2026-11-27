@@ -1,2 +1,4 @@
 node_modules/
 .env
+backend/uploads/
+backend/tests/postman/files/big.jpg
