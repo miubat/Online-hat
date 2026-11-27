@@ -17,7 +17,8 @@ export async function generateMetadata({ params }) {
   return {
     title: data.shop.shop_name,
     description: data.shop.bio || undefined,
-    openGraph: { title: data.shop.shop_name, images: data.shop.photo ? [data.shop.photo] : [] },
+    // No shop photo: keep the Kheto share image from the layout
+    openGraph: { title: data.shop.shop_name, ...(data.shop.photo ? { images: [data.shop.photo] } : {}) },
   };
 }
 

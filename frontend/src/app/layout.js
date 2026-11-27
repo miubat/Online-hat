@@ -21,7 +21,9 @@ export async function generateMetadata() {
     metadataBase: new URL(SITE_URL), // makes share-preview image links absolute
     title: { default: `${t("name")} | ${t("tagline")}`, template: `%s | ${t("name")}` },
     description: t("description"),
-    icons: { icon: "/icon.svg" },
+    icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
+    // Share preview for pages without their own photo (product pages use the product photo)
+    openGraph: { siteName: t("name"), images: [{ url: "/og.png", width: 1200, height: 630 }] },
   };
 }
 

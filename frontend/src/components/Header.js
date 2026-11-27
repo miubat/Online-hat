@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import LanguageToggle from "./LanguageToggle";
+import LogoMark from "./Logo";
 import ListenButton from "./ListenButton";
 import VoiceSearchButton from "./VoiceSearchButton";
 
@@ -24,7 +25,8 @@ export default function Header() {
     <header className="sticky top-0 z-20 bg-brand text-white shadow">
       <div className="mx-auto max-w-2xl space-y-2 px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <Link href="/" className="mr-auto text-2xl leading-none font-bold">
+          <Link href="/" className="mr-auto flex items-center gap-2 text-2xl leading-none font-bold">
+            <LogoMark size={36} />
             {t("app.name")}
           </Link>
           <ListenButton labels={voice} />
