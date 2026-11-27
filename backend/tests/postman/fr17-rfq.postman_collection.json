@@ -1,0 +1,2062 @@
+{
+  "info": {
+    "name": "Kheto FR-17 Wanted board (RFQ)",
+    "description": "API tests for FR-17: post a request, sellers offer, buyer chooses, order. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '019' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneBuyer')) {",
+          "  ['phoneSeller1', 'phoneSeller2', 'phoneSeller3', 'phoneBuyer'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller1 - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller1}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller1Code', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller1 - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller1}}\", \"code\": \"{{seller1Code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller1Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller1 - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller1Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Code', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller2}}\", \"code\": \"{{seller2Code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller3 - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller3}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller3Code', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller3 - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller3}}\", \"code\": \"{{seller3Code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller3Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller3 - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller3Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller3Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - ids",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const cats = res.json().categories;",
+              "  pm.collectionVariables.set('riceId', cats.find((c) => c.name_en === 'Rice & Grains').children.find((c) => c.name_en === 'Rice').id);",
+              "  pm.collectionVariables.set('honeyCat', cats.find((c) => c.name_en === 'Sweeteners').children.find((c) => c.name_en === 'Honey').id);",
+              "});",
+              "pm.collectionVariables.set('in10days', new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('dinajpurId', pm.response.json().districts.find((d) => d.name_en === 'Dinajpur').id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop Dinajpur Rice One",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Dinajpur Rice One\", \"district_id\": \"{{dinajpurId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop Dinajpur Rice Two",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Dinajpur Rice Two\", \"district_id\": \"{{dinajpurId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop Honey House",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller3Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Honey House\", \"district_id\": \"{{dinajpurId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - rice product rice1",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Miniket rice1",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{riceId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "70",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "2000",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "2600",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "5",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('rice1', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - rice product rice2",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Miniket rice2",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{riceId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "72",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "2000",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "2550",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "5",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('rice2', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - honey product (piece)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller3Token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Honey Jar",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{honeyCat}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "piece",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "50",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('honey', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Board - open to everyone",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - no token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - title too short",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"x\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_TITLE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_TITLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - unknown unit",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"ton\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_UNIT', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_UNIT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - half a piece",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 1.5, \"unit\": \"piece\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - date in the past",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"2020-01-01\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_DATE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_DATE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - bad max price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": -5, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PRICE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PRICE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - unknown category",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": 999999, \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_CATEGORY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_CATEGORY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - 50 mon rice, Dinajpur, max 2700",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 50, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": 2700, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json().request;",
+              "pm.test('201 open, mine', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(r).to.include({ status: 'open', is_mine: true, bid_count: 0, qty: 50, unit: 'mon', max_price: 2700 });",
+              "  pm.expect(r.district.name_en).to.eql('Dinajpur');",
+              "  pm.expect(r.needed_by).to.eql(pm.collectionVariables.get('in10days'));",
+              "});",
+              "pm.collectionVariables.set('r1', r.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - rice seller told: চাহিদা",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has চাহিদা', () => pm.expect(m[m.length - 1].message).to.include(\"চাহিদা\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Board - shows it by category and district",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests?category_id={{riceId}}&district_id={{dinajpurId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const r = pm.response.json().requests.find((x) => x.id === Number(pm.collectionVariables.get('r1')));",
+              "pm.test('listed, buyer first name only, not mine for a guest', () => {",
+              "  pm.expect(r.is_mine).to.eql(false);",
+              "  pm.expect(JSON.stringify(r)).to.not.include(pm.collectionVariables.get('phoneBuyer'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - a buyer can't",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice1}}\", \"price\": 2600}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - honey is sold by piece, not mon",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller3Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{honey}}\", \"price\": 2600}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 UNIT_MISMATCH', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('UNIT_MISMATCH');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - someone else's product",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice2}}\", \"price\": 2600}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PRODUCT', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PRODUCT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - above buyer's max price",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice1}}\", \"price\": 2800}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 ABOVE_MAX_PRICE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('ABOVE_MAX_PRICE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - seller 1 at 2650",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice1}}\", \"price\": 2650, \"note\": \"নতুন ধান\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json().bid;",
+              "pm.test('wholesale bid, total 132500', () => pm.expect(b).to.include({ kind: 'wholesale', price: 2650, total: 132500, status: 'active' }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer told: অফার",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has অফার', () => pm.expect(m[m.length - 1].message).to.include(\"অফার\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - seller 1 lowers to 2620",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice1}}\", \"price\": 2620}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('updated', () => pm.expect(pm.response.json().bid.price).to.eql(2620));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - seller 2 at 2600",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice2}}\", \"price\": 2600}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer - sees offers, cheapest first",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests/{{r1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('2 offers: 2600 then 2620', () => {",
+              "  pm.expect(b.bids.map((x) => x.price)).to.eql([2600, 2620]);",
+              "  pm.expect(b.bids[0].shop.name).to.eql('Dinajpur Rice Two');",
+              "  pm.expect(b.request.bid_count).to.eql(2);",
+              "});",
+              "pm.collectionVariables.set('bid2', b.bids[0].id);",
+              "pm.collectionVariables.set('bid1', b.bids[1].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller 1 - sees only own offer",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests/{{r1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('my bid, not the others', () => {",
+              "  pm.expect(b.my_bid.price).to.eql(2620);",
+              "  pm.expect(b).to.not.have.property('bids');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guest - no offers shown",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests/{{r1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('no bids', () => { pm.expect(pm.response.json()).to.not.have.property('bids'); pm.expect(pm.response.json()).to.not.have.property('my_bid'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller 1 - withdraws",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer - one offer left",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests/{{r1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('1 bid', () => pm.expect(pm.response.json().bids.length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - seller 1 comes back at 2590",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice1}}\", \"price\": 2590}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('active again', () => pm.expect(pm.response.json().bid).to.include({ status: 'active', price: 2590 }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Choose - unknown offer",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/choose",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bid_id\": 999999}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 BID_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('BID_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Choose - only the owner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/choose",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bid_id\": \"{{bid1}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 REQUEST_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('REQUEST_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Choose - seller 1 at 2590",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/choose",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bid_id\": \"{{bid1}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 with an offer', () => pm.expect(pm.response.json().offer_id).to.be.a('number'));",
+              "pm.collectionVariables.set('offer1', pm.response.json().offer_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - chosen seller told: নিয়েছেন",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has নিয়েছেন', () => pm.expect(m[m.length - 1].message).to.include(\"নিয়েছেন\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Request - now closed, offers marked",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests/{{r1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const b = pm.response.json();",
+              "pm.test('closed; chosen and not chosen', () => {",
+              "  pm.expect(b.request.status).to.eql('closed');",
+              "  pm.expect(b.bids.map((x) => x.status).sort()).to.eql(['chosen', 'not_chosen']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - too late",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r1}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice2}}\", \"price\": 2500}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 REQUEST_CLOSED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('REQUEST_CLOSED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Board - closed request is gone",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('not listed', () => pm.expect(pm.response.json().requests.map((r) => r.id)).to.not.include(Number(pm.collectionVariables.get('r1'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bargain - agreed at 2590 for 50 mon",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/offers/{{offer1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('accepted deal', () => pm.expect(pm.response.json().offer).to.include({ status: 'accepted', agreed_price: 2590, qty: 50, unit: 'mon', kind: 'wholesale' }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - 50 mon x 2590 = 129500",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{offer1}}\"}], \"address\": {\"name\": \"Paikar Karim\", \"phone\": \"01711112222\", \"district_id\": 1, \"details\": \"Arat 3, Rice Market\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201 wholesale', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(o.items[0]).to.include({ qty: 50, unit: 'mon', price: 2590, line_total: 129500 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - 2000 kg all sold",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{rice1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('0 kg left', () => pm.expect(pm.response.json().product.stock).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - 2 mon only",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"মিনিকেট চাল\", \"category_id\": \"{{riceId}}\", \"qty\": 2, \"unit\": \"mon\", \"district_id\": \"{{dinajpurId}}\", \"needed_by\": \"{{in10days}}\", \"max_price\": null, \"note\": null}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('r2', pm.response.json().request.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Offer - seller 2 at 2560",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/requests/{{r2}}/bid",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{rice2}}\", \"price\": 2560}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('bidSmall', pm.response.json().bid.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Choose - small deal",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r2}}/choose",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bid_id\": \"{{bidSmall}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('offer2', pm.response.json().offer_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - 2 mon although minimum is 5",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{offer2}}\"}], \"address\": {\"name\": \"Paikar Karim\", \"phone\": \"01711112222\", \"district_id\": 1, \"details\": \"Arat 3, Rice Market\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Post - honey, 3 pieces",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\": \"Sundarban honey\", \"category_id\": \"{{riceId}}\", \"qty\": 3, \"unit\": \"piece\", \"district_id\": null, \"needed_by\": \"{{in10days}}\", \"max_price\": null, \"note\": \"ভালো মানের চাল চাই\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('r3', pm.response.json().request.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close - only the owner",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r3}}/close",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller1Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 REQUEST_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('REQUEST_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r3}}/close",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close - not twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/requests/{{r3}}/close",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 REQUEST_CLOSED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('REQUEST_CLOSED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mine - all my requests",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests?mine=true",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('3 requests, any status', () => pm.expect(pm.response.json().requests.map((r) => r.status).sort()).to.eql(['cancelled', 'closed', 'closed']));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mine - needs login",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/requests?mine=true",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401 UNAUTHORIZED', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().error).to.eql('UNAUTHORIZED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,26 +2,44 @@
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 
-async function requireAuth(req, res, next) {
-  const [type, token] = (req.headers.authorization || '').split(' ');
-  if (type !== 'Bearer' || !token) {
-    return res.status(401).json({ error: 'UNAUTHORIZED' });
-  }
+// Reads the logged-in user from the header.
+// Returns { user } or { status, error }; { user: null } when there is no header.
+async function readUser(req) {
+  const header = req.headers.authorization;
+  if (!header) return { user: null };
+
+  const [type, token] = header.split(' ');
+  if (type !== 'Bearer' || !token) return { status: 401, error: 'UNAUTHORIZED' };
 
   let payload;
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    return res.status(401).json({ error: 'UNAUTHORIZED' });
+    return { status: 401, error: 'UNAUTHORIZED' };
   }
 
   // Read the user each time, so a suspend or role change works at once (FR-23)
   const [rows] = await db.query('SELECT id, role, suspended_at FROM users WHERE id = ?', [payload.sub]);
   const user = rows[0];
-  if (!user) return res.status(401).json({ error: 'UNAUTHORIZED' });
-  if (user.suspended_at) return res.status(403).json({ error: 'ACCOUNT_SUSPENDED' });
+  if (!user) return { status: 401, error: 'UNAUTHORIZED' };
+  if (user.suspended_at) return { status: 403, error: 'ACCOUNT_SUSPENDED' };
+  return { user: { id: user.id, role: user.role } };
+}
 
-  req.user = { id: user.id, role: user.role };
+// Login needed
+async function requireAuth(req, res, next) {
+  const { user, status, error } = await readUser(req);
+  if (error) return res.status(status).json({ error });
+  if (!user) return res.status(401).json({ error: 'UNAUTHORIZED' });
+  req.user = user;
+  next();
+}
+
+// Login optional: public pages that show a bit more to the logged-in user
+async function optionalAuth(req, res, next) {
+  const { user, status, error } = await readUser(req);
+  if (error) return res.status(status).json({ error });
+  req.user = user; // null when not logged in
   next();
 }
 
@@ -33,4 +51,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { requireAuth, requireRole };
+module.exports = { requireAuth, optionalAuth, requireRole };

@@ -96,8 +96,9 @@ async function loadOffers(conn, wanted, userId) {
 function priceLine(product, { qty, kind, agreedPrice, offerId }) {
   if (kind === 'wholesale') {
     if (product.wholesale_price === null) fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
+    // The minimum does not apply to an agreed deal: the seller already said yes to this qty
     const minQty = Number(product.min_wholesale_qty);
-    if (qty < minQty) fail(400, 'BELOW_MIN_QTY', { product_id: product.id, min_qty: minQty });
+    if (agreedPrice === undefined && qty < minQty) fail(400, 'BELOW_MIN_QTY', { product_id: product.id, min_qty: minQty });
     const kgPerUnit = KG_PER_UNIT[product.wholesale_unit];
     if (!kgPerUnit || product.retail_unit !== 'kg') fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
     const price = agreedPrice ?? Number(product.wholesale_price);

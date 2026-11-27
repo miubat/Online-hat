@@ -8,6 +8,7 @@ const categoryRoutes = require('./routes/categories');
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
 const offerRoutes = require('./routes/offers');
+const requestRoutes = require('./routes/requests');
 const sellerRoutes = require('./routes/seller');
 const shopRoutes = require('./routes/shops');
 const { UPLOAD_ROOT } = require('./services/upload');
@@ -28,6 +29,7 @@ app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/offers', offerRoutes);
+app.use('/api/requests', requestRoutes);
 
 // Test helpers (e.g. read sent SMS); never in production
 if (process.env.NODE_ENV !== 'production') app.use('/api/dev', require('./routes/dev'));

@@ -203,3 +203,44 @@ CREATE TABLE IF NOT EXISTS offer_moves (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (offer_id) REFERENCES offers(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-17: wanted board (RFQ). A buyer posts "I need 50 mon rice"; sellers send offers.
+CREATE TABLE IF NOT EXISTS rfq_requests (
+  id                    INT AUTO_INCREMENT PRIMARY KEY,
+  buyer_id              INT NOT NULL,
+  category_id           INT NOT NULL,
+  title                 VARCHAR(150) NOT NULL,      -- e.g. "Miniket rice"
+  qty                   DECIMAL(10,2) NOT NULL,
+  unit                  VARCHAR(10) NOT NULL,       -- kg, mon, piece, litre, dozen
+  preferred_district_id INT NULL,
+  needed_by             DATE NULL,
+  max_price             DECIMAL(10,2) NULL,         -- per unit, optional
+  note                  VARCHAR(500) NULL,
+  status                ENUM('open','closed','cancelled','expired') NOT NULL DEFAULT 'open',
+  chosen_bid_id         INT NULL,
+  expires_at            DATETIME NOT NULL,          -- needed_by, or 7 days
+  created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_status (status, category_id),
+  FOREIGN KEY (buyer_id) REFERENCES users(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id),
+  FOREIGN KEY (preferred_district_id) REFERENCES districts(id)
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-17: one offer per seller per request (can be changed while the request is open)
+CREATE TABLE IF NOT EXISTS rfq_bids (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  request_id INT NOT NULL,
+  seller_id  INT NOT NULL,
+  product_id INT NOT NULL,                          -- what the seller will send
+  kind       ENUM('retail','wholesale') NOT NULL,   -- which price/unit of the product fits
+  price      DECIMAL(10,2) NOT NULL,                -- per request unit
+  note       VARCHAR(300) NULL,
+  status     ENUM('active','chosen','not_chosen','withdrawn') NOT NULL DEFAULT 'active',
+  offer_id   INT NULL,                              -- the agreed bargain made when chosen
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY one_bid_per_seller (request_id, seller_id),
+  FOREIGN KEY (request_id) REFERENCES rfq_requests(id),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) DEFAULT CHARSET = utf8mb4;
