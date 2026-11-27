@@ -62,7 +62,7 @@ export default async function ProductsPage({ searchParams }) {
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="col-span-2 sm:col-span-1">
               {t("search.district")}
-              <select name="district_id" defaultValue={query.get("district_id") || ""} className={field}>
+              <select aria-label={t("search.district")} name="district_id" defaultValue={query.get("district_id") || ""} className={field}>
                 <option value="">{t("search.any")}</option>
                 {sortedDistricts.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -73,7 +73,7 @@ export default async function ProductsPage({ searchParams }) {
             </label>
             <label className="col-span-2 sm:col-span-1">
               {t("search.category")}
-              <select name="category_id" defaultValue={query.get("category_id") || ""} className={field}>
+              <select aria-label={t("search.category")} name="category_id" defaultValue={query.get("category_id") || ""} className={field}>
                 <option value="">{t("search.any")}</option>
                 {categories.map((c) => (
                   <optgroup key={c.id} label={localName(c, locale)}>
@@ -97,7 +97,7 @@ export default async function ProductsPage({ searchParams }) {
             </label>
             <label>
               {t("search.minRating")}
-              <select name="min_rating" defaultValue={query.get("min_rating") || ""} className={field}>
+              <select aria-label={t("search.minRating")} name="min_rating" defaultValue={query.get("min_rating") || ""} className={field}>
                 <option value="">{t("search.any")}</option>
                 <option value="4">★ 4+</option>
                 <option value="3">★ 3+</option>
@@ -105,7 +105,7 @@ export default async function ProductsPage({ searchParams }) {
             </label>
             <label>
               {t("search.sort")}
-              <select name="sort" defaultValue={query.get("sort") || "newest"} className={field}>
+              <select aria-label={t("search.sort")} name="sort" defaultValue={query.get("sort") || "newest"} className={field}>
                 <option value="newest">{t("search.sortNewest")}</option>
                 <option value="price_asc">{t("search.sortPriceAsc")}</option>
                 <option value="price_desc">{t("search.sortPriceDesc")}</option>

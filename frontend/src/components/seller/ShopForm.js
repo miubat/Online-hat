@@ -74,7 +74,7 @@ export default function ShopForm({ shop, onSaved }) {
       </label>
       <label className="block">
         {t("district")}
-        <select required value={values.district_id} onChange={update("district_id")} className={field}>
+        <select aria-label={t("district")} required value={values.district_id} onChange={update("district_id")} className={field}>
           <option value="" />
           {sortedDistricts.map((d) => (
             <option key={d.id} value={d.id}>

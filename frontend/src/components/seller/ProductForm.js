@@ -160,7 +160,7 @@ export default function ProductForm({ product }) {
           </label>
           <label className="block">
             {tp("category")}
-            <select required value={v.category_id} onChange={set("category_id")} className={field}>
+            <select aria-label={tp("category")} required value={v.category_id} onChange={set("category_id")} className={field}>
               <option value="">{tp("chooseCategory")}</option>
               {categories.map((c) => (
                 <optgroup key={c.id} label={localName(c, locale)}>
@@ -190,7 +190,7 @@ export default function ProductForm({ product }) {
             </label>
             <label>
               {tp("unit")}
-              <select value={v.retail_unit} onChange={set("retail_unit")} className={field}>
+              <select aria-label={tp("unit")} value={v.retail_unit} onChange={set("retail_unit")} className={field}>
                 {RETAIL_UNITS.map((u) => (
                   <option key={u} value={u}>
                     {unitLabel(u)}
@@ -216,7 +216,7 @@ export default function ProductForm({ product }) {
               </label>
               <label>
                 {tp("wholesaleUnit")}
-                <select value={v.wholesale_unit} onChange={set("wholesale_unit")} className={field}>
+                <select aria-label={tp("wholesaleUnit")} value={v.wholesale_unit} onChange={set("wholesale_unit")} className={field}>
                   {WHOLESALE_UNITS.map((u) => (
                     <option key={u} value={u}>
                       {unitLabel(u)}

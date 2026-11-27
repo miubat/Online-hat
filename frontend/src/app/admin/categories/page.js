@@ -96,7 +96,7 @@ export default function CategoriesPage() {
         <input required value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} placeholder={t("categories.nameEn")} className={field} />
         <label className="block">
           {t("categories.parent")}
-          <select value={form.parent_id} onChange={(e) => setForm({ ...form, parent_id: e.target.value })} className={field}>
+          <select aria-label={t("categories.parent")} value={form.parent_id} onChange={(e) => setForm({ ...form, parent_id: e.target.value })} className={field}>
             <option value="">{t("categories.top")}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>

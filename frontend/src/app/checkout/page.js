@@ -122,7 +122,7 @@ function CheckoutForm({ user, items }) {
         </label>
         <label className="block">
           {t("checkout.district")}
-          <select required value={address.district_id} onChange={update("district_id")} className={field}>
+          <select aria-label={t("checkout.district")} required value={address.district_id} onChange={update("district_id")} className={field}>
             <option value="">{t("checkout.chooseDistrict")}</option>
             {sortedDistricts.map((d) => (
               <option key={d.id} value={d.id}>

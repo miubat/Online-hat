@@ -21,6 +21,8 @@ Farmer-to-buyer agri marketplace for Bangladesh. Full spec: docs/SRS.md
 - `npm run dev` starts it on port 3000 (backend must run on 4000); `/api` and `/uploads` are forwarded to the backend
 - `npm run lint` and `npm run build` must pass
 - Text lives in `frontend/messages/bn.json` and `en.json`; keep both in sync
+- `npm run test:e2e` runs the Playwright UI tests (phone screen, port 3050; backend must run on 4000). Tests read labels from `messages/bn.json`
+- Write a UI test for each new user flow in `frontend/tests/e2e/`
 
 ## Rules
 - Build one FR ID at a time (see SRS section 4); P1 features only for now
