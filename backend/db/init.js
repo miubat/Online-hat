@@ -1,4 +1,7 @@
-// Creates the database (if missing), runs schema.sql, then every file in seeds/
+// Creates the database (if missing), then runs:
+//   1. schema.sql      - new tables (CREATE TABLE IF NOT EXISTS)
+//   2. migrations/*.sql - changes to existing tables, each file runs only once
+//   3. seeds/*.sql      - starting data (safe to run again)
 require('dotenv').config({ quiet: true });
 const fs = require('fs');
 const path = require('path');
@@ -19,6 +22,22 @@ async function init() {
 
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   await conn.query(sql);
+
+  // Migrations: remember which files already ran
+  await conn.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    name   VARCHAR(100) PRIMARY KEY,
+    run_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  const [done] = await conn.query('SELECT name FROM schema_migrations');
+  const doneNames = done.map((r) => r.name);
+
+  const migrationDir = path.join(__dirname, 'migrations');
+  for (const file of fs.readdirSync(migrationDir).filter((f) => f.endsWith('.sql')).sort()) {
+    if (doneNames.includes(file)) continue;
+    await conn.query(fs.readFileSync(path.join(migrationDir, file), 'utf8'));
+    await conn.query('INSERT INTO schema_migrations (name) VALUES (?)', [file]);
+    console.log(`Migration ran: ${file}`);
+  }
 
   // Seed data (each seed file is safe to run again)
   const seedDir = path.join(__dirname, 'seeds');

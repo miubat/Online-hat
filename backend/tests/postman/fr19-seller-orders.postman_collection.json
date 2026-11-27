@@ -1,0 +1,1497 @@
+{
+  "info": {
+    "name": "Kheto FR-19 Seller order management",
+    "description": "API tests for FR-19 (confirm, ship with tracking, deliver, cancel). Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '015' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneOther', 'phoneBuyer'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup other - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneOther}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('otherCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup other - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneOther}}\", \"code\": \"{{otherCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('otherToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup other - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('otherToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Order Flow Shop\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product, 10 in stock",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Flow Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "100",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "piece",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "10",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p1', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - buyer orders 2 (o1)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 2}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01733333333\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o1', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - buyer orders 3 (o2)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 3}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01733333333\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o2', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - buyer orders 1 (o3)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01733333333\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o3', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 4",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 4', () => pm.expect(pm.response.json().product.stock).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - no token",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - buyer is blocked",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - all 3 new, newest first, with buyer address",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const list = pm.response.json().orders;",
+              "pm.test('200, 3 pending orders', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(list.map((o) => o.status)).to.eql(['pending', 'pending', 'pending']);",
+              "  pm.expect(list[0].id).to.eql(Number(pm.collectionVariables.get('o3')));",
+              "});",
+              "pm.test('seller sees where to deliver', () => pm.expect(list[0].address.phone).to.eql('01733333333'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - bad status filter",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders?status=lost",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_STATUS', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other seller - cannot see my order",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 ORDER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('ORDER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other seller - cannot confirm my order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 ORDER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('ORDER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ship - not before confirm",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/ship",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"courier\": \"Pathao\", \"tracking_number\": \"PTH-12345\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is pending', () => pm.expect(pm.response.json().current_status).to.eql('pending'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm - ok",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 confirmed', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('confirmed');",
+              "});",
+              "pm.test('time saved', () => pm.expect(o.confirmed_at).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm - not twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is confirmed', () => pm.expect(pm.response.json().current_status).to.eql('confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ship - courier missing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/ship",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"tracking_number\": \"X1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_COURIER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_COURIER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ship - tracking missing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/ship",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"courier\": \"Pathao\", \"tracking_number\": \"  \"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_TRACKING', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_TRACKING');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ship - ok with tracking",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/ship",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"courier\": \"Pathao\", \"tracking_number\": \"PTH-12345\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 shipped', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('shipped');",
+              "});",
+              "pm.test('tracking saved', () => pm.expect(o.tracking).to.eql({ courier: 'Pathao', number: 'PTH-12345' }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer - sees tracking number",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{o1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('tracking visible', () => pm.expect(pm.response.json().order.tracking.number).to.eql('PTH-12345'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancel - not after shipping",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"x\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is shipped', () => pm.expect(pm.response.json().current_status).to.eql('shipped'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deliver - ok, COD now paid",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/deliver",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 delivered', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('delivered');",
+              "});",
+              "pm.test('paid', () => pm.expect(o.payment_status).to.eql('paid'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer cancel - not after delivery",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{o1}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is delivered', () => pm.expect(pm.response.json().current_status).to.eql('delivered'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 4",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 4', () => pm.expect(pm.response.json().product.stock).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancel - reason needed",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o2}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_REASON', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_REASON');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancel - ok, stock back",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o2}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"স্টক শেষ\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 cancelled', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('cancelled');",
+              "});",
+              "pm.test('by seller with reason', () => pm.expect(o.cancel).to.eql({ by: 'seller', reason: 'স্টক শেষ' }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 7",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 7', () => pm.expect(pm.response.json().product.stock).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancel - not twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o2}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"again\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is cancelled', () => pm.expect(pm.response.json().current_status).to.eql('cancelled'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 7",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 7', () => pm.expect(pm.response.json().product.stock).to.eql(7));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer cancel - someone else's order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{o3}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{otherToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 ORDER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('ORDER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer cancel - ok while pending",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{o3}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"ভুল করে দিয়েছি\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 cancelled', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('cancelled');",
+              "});",
+              "pm.test('by buyer', () => pm.expect(o.cancel).to.eql({ by: 'buyer', reason: 'ভুল করে দিয়েছি' }));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 8",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 8', () => pm.expect(pm.response.json().product.stock).to.eql(8));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - buyer orders 1 (o4)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Rahim\", \"phone\": \"01733333333\", \"district_id\": 1, \"details\": \"House 9, Road 3\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('o4', pm.response.json().orders[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - seller confirms o4",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o4}}/confirm",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 confirmed', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('confirmed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer cancel - not after confirm",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders/{{o4}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 INVALID_STATUS_CHANGE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_STATUS_CHANGE');",
+              "});",
+              "pm.test('says it is confirmed', () => pm.expect(pm.response.json().current_status).to.eql('confirmed'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancel - ok after confirm",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o4}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"Courier not available\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().order;",
+              "pm.test('200 cancelled', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(o.status).to.eql('cancelled');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - is 8",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 8', () => pm.expect(pm.response.json().product.stock).to.eql(8));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - filter cancelled",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders?status=cancelled",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('3 cancelled', () => pm.expect(pm.response.json().orders.length).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller orders - filter delivered",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/orders?status=delivered",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('1 delivered', () => pm.expect(pm.response.json().orders.map((o) => o.id)).to.eql([Number(pm.collectionVariables.get('o1'))]));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

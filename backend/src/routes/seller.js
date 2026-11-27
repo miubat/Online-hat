@@ -20,6 +20,9 @@ router.use(requireAuth, requireRole('seller'));
 // FR-06/07: /api/seller/products
 router.use('/products', require('./sellerProducts'));
 
+// FR-19: /api/seller/orders
+router.use('/orders', require('./sellerOrders'));
+
 // Trim text; '' becomes null. Returns undefined if the field was not sent.
 function text(value) {
   if (value === undefined) return undefined;

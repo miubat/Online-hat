@@ -1,10 +1,11 @@
 // FR-15/16: buyer checks out the cart (kept on the phone) with Cash on Delivery.
 // One order per seller. Prices come from the database, never from the phone.
+// FR-19: buyer can cancel while the order is still pending.
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { normalizePhone } = require('../services/phone');
-const { deliveryFee, money, findOrders, orderJson } = require('../services/orders');
+const { deliveryFee, money, findOrders, orderJson, changeStatus } = require('../services/orders');
 
 const router = express.Router();
 
@@ -160,6 +161,24 @@ router.get('/:id', async (req, res) => {
   const [order] = await findOrders('o.id = ? AND o.buyer_id = ?', [Number(req.params.id) || 0, req.user.id]);
   if (!order) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
   res.json({ order: orderJson(order) });
+});
+
+// Cancel my order, only before the seller confirms it. Reason is optional.
+router.post('/:id/cancel', async (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 255) || null : null;
+
+  const result = await changeStatus(
+    req.params.id,
+    { sql: 'o.buyer_id = ?', value: req.user.id },
+    'cancelled',
+    { cancelled_by: 'buyer', cancel_reason: reason },
+    ['pending'] // after confirm, the buyer must ask the seller
+  );
+  if (result.error) {
+    const { status, ...body } = result;
+    return res.status(status).json(body);
+  }
+  res.json(result);
 });
 
 module.exports = router;
