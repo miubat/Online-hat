@@ -48,6 +48,11 @@ export default function AccountPage() {
           {t("account.myShop")} <span>→</span>
         </Link>
       )}
+      {user.role === "buyer" && (
+        <Link href="/seller" className={link}>
+          🌾 {t("account.becomeSeller")} <span>→</span>
+        </Link>
+      )}
 
       <button onClick={logout} className="w-full rounded-xl border border-red-200 bg-white py-3 text-lg text-red-700">
         {t("account.logout")}

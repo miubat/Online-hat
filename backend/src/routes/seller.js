@@ -10,8 +10,11 @@ const router = express.Router();
 const photoUpload = imageUpload('shops');
 const nidUpload = privateImageUpload('nid'); // private: only admin can see
 
-// Shop links that would clash with app pages
-const RESERVED_SLUGS = ['admin', 'api', 'shop', 'shops', 'seller', 'login', 'search', 'cart', 'uploads'];
+// Shop links that would clash with app pages (keep in sync with frontend/src/app folders)
+const RESERVED_SLUGS = [
+  'admin', 'api', 'shop', 'shops', 'seller', 'login', 'search', 'cart', 'uploads',
+  'account', 'checkout', 'orders', 'products', 'manifest',
+];
 const SLUG_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/; // e.g. natore-gur-2
 
 // Every route here is for logged-in sellers only
