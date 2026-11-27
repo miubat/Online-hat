@@ -77,6 +77,7 @@ function productJson(p) {
     stock: num(p.stock),
     status: p.status,
     featured: Boolean(p.featured), // FR-23: picked by admin for the home page
+    negotiable: Boolean(p.negotiable), // FR-27: bargaining allowed
     rating: ratingJson(p.rating_avg, p.rating_count), // FR-21
     images: p.images,
     shop: {

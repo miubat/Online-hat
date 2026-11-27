@@ -3,6 +3,7 @@
 // FR-19: buyer can cancel while the order is still pending.
 // FR-21: buyer reviews items after delivery.
 // FR-28: an item can be bought at the wholesale price (e.g. 5 mon, at least the minimum).
+// FR-27: an item can be an agreed bargain { offer_id }: its qty and price come from the offer.
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -40,6 +41,13 @@ function readItems(items) {
 
   const wanted = new Map();
   for (const item of items) {
+    // Agreed bargain: filled in from the offer later (see loadOffers)
+    if (item?.offer_id !== undefined) {
+      const offerId = Number(item.offer_id);
+      if (!Number.isInteger(offerId) || offerId < 1) fail(400, 'INVALID_ITEMS');
+      wanted.set(`offer:${offerId}`, { offerId });
+      continue;
+    }
     const id = Number(item?.product_id);
     const qty = Number(item?.qty);
     const kind = item?.kind ?? 'retail';
@@ -53,20 +61,51 @@ function readItems(items) {
   return wanted;
 }
 
+// FR-27: swaps each { offerId } for the product, qty, kind and agreed price.
+// The offer rows are locked, so one bargain can't be ordered twice.
+async function loadOffers(conn, wanted, userId) {
+  const result = new Map();
+  for (const [key, item] of wanted) {
+    if (!item.offerId) {
+      if (result.has(key)) fail(400, 'DUPLICATE_ITEM', { product_id: key }); // same product as a bargain
+      result.set(key, item);
+      continue;
+    }
+    const [rows] = await conn.query(
+      "SELECT * FROM offers WHERE id = ? AND buyer_id = ? FOR UPDATE",
+      [item.offerId, userId]
+    );
+    const offer = rows[0];
+    if (!offer) fail(404, 'OFFER_NOT_FOUND', { offer_id: item.offerId });
+    if (offer.status !== 'accepted' || new Date(offer.expires_at) < new Date()) {
+      fail(409, 'OFFER_NOT_AGREED', { offer_id: item.offerId, status: offer.status });
+    }
+    if (result.has(offer.product_id)) fail(400, 'DUPLICATE_ITEM', { product_id: offer.product_id });
+    result.set(offer.product_id, {
+      qty: Number(offer.qty),
+      kind: offer.kind,
+      offerId: offer.id,
+      agreedPrice: Number(offer.agreed_price),
+    });
+  }
+  return result;
+}
+
 // Works out one cart line from the locked product row:
 // unit, price per unit, and how much stock it takes (in the retail unit)
-function priceLine(product, { qty, kind }) {
+function priceLine(product, { qty, kind, agreedPrice, offerId }) {
   if (kind === 'wholesale') {
     if (product.wholesale_price === null) fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
     const minQty = Number(product.min_wholesale_qty);
     if (qty < minQty) fail(400, 'BELOW_MIN_QTY', { product_id: product.id, min_qty: minQty });
     const kgPerUnit = KG_PER_UNIT[product.wholesale_unit];
     if (!kgPerUnit || product.retail_unit !== 'kg') fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
-    return { kind, qty, unit: product.wholesale_unit, price: Number(product.wholesale_price), stockQty: money(qty * kgPerUnit) };
+    const price = agreedPrice ?? Number(product.wholesale_price);
+    return { kind, qty, unit: product.wholesale_unit, price, stockQty: money(qty * kgPerUnit), offerId };
   }
 
   if (WHOLE_UNITS.includes(product.retail_unit) && !Number.isInteger(qty)) fail(400, 'INVALID_QTY', { product_id: product.id });
-  return { kind, qty, unit: product.retail_unit, price: Number(product.retail_price), stockQty: qty };
+  return { kind, qty, unit: product.retail_unit, price: agreedPrice ?? Number(product.retail_price), stockQty: qty, offerId };
 }
 
 // Reads the delivery address; returns the clean values and the district name
@@ -103,13 +142,14 @@ router.post('/', async (req, res) => {
 
   try {
     // 1. Check the input
-    const wanted = readItems(body.items);
+    const cartItems = readItems(body.items);
     const paymentMethod = body.payment_method ?? 'cod';
     if (paymentMethod !== 'cod') fail(400, 'INVALID_PAYMENT_METHOD'); // bKash/Nagad come in Version 2
     const { district, values: address } = await readAddress(body.address);
 
     // 2. Lock the products, so two buyers can't buy the same last item
     await conn.beginTransaction();
+    const wanted = await loadOffers(conn, cartItems, req.user.id);
     const [products] = await conn.query(
       `SELECT p.id, p.seller_id, p.title, p.retail_price, p.retail_unit, p.stock, p.status,
               p.wholesale_price, p.wholesale_unit, p.min_wholesale_qty,
@@ -164,6 +204,10 @@ router.post('/', async (req, res) => {
           price: line.price,
         }]);
         await conn.query('UPDATE products SET stock = stock - ? WHERE id = ?', [line.stockQty, product.id]);
+        // FR-27: the bargain is used up
+        if (line.offerId) {
+          await conn.query("UPDATE offers SET status = 'ordered', order_id = ? WHERE id = ?", [ins.insertId, line.offerId]);
+        }
       }
       orderIds.push(ins.insertId);
     }

@@ -165,3 +165,41 @@ CREATE TABLE IF NOT EXISTS reviews (
   FOREIGN KEY (seller_id) REFERENCES sellers(id),
   FOREIGN KEY (product_id) REFERENCES products(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-27: bargaining (dordam) like a village haat.
+-- Buyer offers, seller answers; at most 3 price moves (buyer, seller, buyer).
+CREATE TABLE IF NOT EXISTS offers (
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  product_id   INT NOT NULL,
+  buyer_id     INT NOT NULL,
+  seller_id    INT NOT NULL,
+  kind         ENUM('retail','wholesale') NOT NULL,
+  qty          DECIMAL(10,2) NOT NULL,
+  unit         VARCHAR(10) NOT NULL,             -- kg, piece, mon...
+  list_price   DECIMAL(10,2) NOT NULL,           -- seller's price when bargaining started
+  last_price   DECIMAL(10,2) NOT NULL,           -- latest price said by either side
+  agreed_price DECIMAL(10,2) NULL,               -- set when someone says yes
+  moves        TINYINT NOT NULL DEFAULT 1,       -- price moves so far (max 3)
+  turn         ENUM('buyer','seller') NULL,      -- who must answer now
+  status       ENUM('open','accepted','rejected','expired','ordered') NOT NULL DEFAULT 'open',
+  order_id     INT NULL,                         -- the order made from an agreed price
+  expires_at   DATETIME NOT NULL,                -- answer (or order) before this
+  created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_buyer (buyer_id, status),
+  INDEX idx_seller (seller_id, status),
+  FOREIGN KEY (product_id) REFERENCES products(id),
+  FOREIGN KEY (buyer_id) REFERENCES users(id),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id)
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-27: every step of a bargain, to show the back-and-forth
+CREATE TABLE IF NOT EXISTS offer_moves (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  offer_id   INT NOT NULL,
+  side       ENUM('buyer','seller') NOT NULL,
+  action     ENUM('offer','counter','accept','reject') NOT NULL,
+  price      DECIMAL(10,2) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (offer_id) REFERENCES offers(id)
+) DEFAULT CHARSET = utf8mb4;

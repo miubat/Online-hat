@@ -1,0 +1,1896 @@
+{
+  "info": {
+    "name": "Kheto FR-27 Bargaining (dordam)",
+    "description": "API tests for FR-27: offer, counter (max 3 moves), accept/reject, order at the agreed price. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '015' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneBuyer', 'phoneBuyer2'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer2 - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyer2Code', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer2 - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer2}}\", \"code\": \"{{buyer2Code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyer2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer2 - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyer2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Dordam Shop\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product pA",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Dordam Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "400",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "7000",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pA', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product pF",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Fixed Price Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "400",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "7000",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "negotiable",
+              "value": "false",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pF', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product - bargaining on by default",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('negotiable', () => pm.expect(pm.response.json().product.negotiable).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - no token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - fixed price product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pF}}\", \"qty\": 5, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 FIXED_PRICE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('FIXED_PRICE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - seller on own product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OWN_PRODUCT', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OWN_PRODUCT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - not lower than price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": 200}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 PRICE_NOT_LOWER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('PRICE_NOT_LOWER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - less than half",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": 99}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 PRICE_TOO_LOW', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('PRICE_TOO_LOW');",
+              "});",
+              "pm.test('says min 100', () => pm.expect(pm.response.json().min_price).to.eql(100));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - bad price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": \"abc\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PRICE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PRICE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - bad qty",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 0, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - wholesale below minimum",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"kind\": \"wholesale\", \"qty\": 1, \"price\": 6500}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 BELOW_MIN_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('BELOW_MIN_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - more than stock",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 500, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OUT_OF_STOCK', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OUT_OF_STOCK');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - buyer offers 170 for 5 kg",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 5, \"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f).to.include({ status: 'open', turn: 'seller', my_turn: false, last_price: 170, list_price: 200, unit: 'kg', qty: 5 }); });",
+              "pm.collectionVariables.set('f1', pm.response.json().offer.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - seller told: দরদাম",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneSeller}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has \"দরদাম\"', () => pm.expect(m[m.length - 1].message).to.include(\"দরদাম\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - only one bargain per product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 2, \"price\": 150}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OFFER_EXISTS', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OFFER_EXISTS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer can't answer own offer",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 180}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 NOT_YOUR_TURN', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('NOT_YOUR_TURN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Other buyer can't see it",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/offers/{{f1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 OFFER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('OFFER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller - sees it, can answer",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/offers?as=seller",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offers.find((x) => x.id === Number(pm.collectionVariables.get('f1')));",
+              "pm.test('my turn, can counter, buyer first name', () => {",
+              "  pm.expect(f).to.include({ my_turn: true, can_counter: true, side: 'seller' });",
+              "  pm.expect(f.moves.length).to.eql(1);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller counter - not above buyer's 170",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 165}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_COUNTER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_COUNTER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller counter - not above own 200",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 210}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_COUNTER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_COUNTER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller counters 190",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 190}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f).to.include({ last_price: 190, turn: 'buyer', my_turn: false }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer told: ৳190",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has \"৳190\"', () => pm.expect(m[m.length - 1].message).to.include(\"৳190\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer counter - must be below 190",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 190}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_COUNTER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_COUNTER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer counter - must be above own 170",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 170}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_COUNTER', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_COUNTER');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer last price 180",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 180}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f).to.include({ last_price: 180, turn: 'seller', can_counter: false }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller - no 4th price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/counter",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 185}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 NO_MORE_COUNTERS', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('NO_MORE_COUNTERS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller agrees at 180",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/accept",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f).to.include({ status: 'accepted', agreed_price: 180 }); pm.expect(f.moves.length).to.eql(4); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer told: মিলেছে",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has \"মিলেছে\"', () => pm.expect(m[m.length - 1].message).to.include(\"মিলেছে\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Closed - can't answer again",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f1}}/reject",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OFFER_CLOSED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OFFER_CLOSED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - someone else's bargain",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{f1}}\"}], \"address\": {\"name\": \"Karim\", \"phone\": \"01799999999\", \"district_id\": 1, \"details\": \"House 2, Road 9\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 OFFER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('OFFER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - bargain + same product again",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{f1}}\"}, {\"product_id\": \"{{pA}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01799999999\", \"district_id\": 1, \"details\": \"House 2, Road 9\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 DUPLICATE_ITEM', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('DUPLICATE_ITEM');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - at agreed 180 x 5 kg",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{f1}}\"}], \"address\": {\"name\": \"Karim\", \"phone\": \"01799999999\", \"district_id\": 1, \"details\": \"House 2, Road 9\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201, 900 taka', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(o.items[0]).to.include({ qty: 5, unit: 'kg', price: 180, line_total: 900 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - pA is 395 kg",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 395', () => pm.expect(pm.response.json().product.stock).to.eql(395));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bargain - now ordered",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/offers/{{f1}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('ordered', () => pm.expect(pm.response.json().offer.status).to.eql('ordered'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - same bargain twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{f1}}\"}], \"address\": {\"name\": \"Karim\", \"phone\": \"01799999999\", \"district_id\": 1, \"details\": \"House 2, Road 9\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OFFER_NOT_AGREED', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OFFER_NOT_AGREED');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - 2 mon at 6500",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"kind\": \"wholesale\", \"qty\": 2, \"price\": 6500}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f).to.include({ kind: 'wholesale', unit: 'mon', list_price: 7000 }); });",
+              "pm.collectionVariables.set('f2', pm.response.json().offer.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller says no",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f2}}/reject",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f.status).to.eql('rejected'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "SMS - buyer2 told: হয়নি",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/dev/sms?phone={{phoneBuyer2}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const m = pm.response.json().messages;",
+              "pm.test('newest SMS has \"হয়নি\"', () => pm.expect(m[m.length - 1].message).to.include(\"হয়নি\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - can start again after no",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"kind\": \"wholesale\", \"qty\": 3, \"price\": 6800}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('f3', pm.response.json().offer.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer accepts on seller's turn - not allowed",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f3}}/accept",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 NOT_YOUR_TURN', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('NOT_YOUR_TURN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller agrees to 6800",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers/{{f3}}/accept",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const f = pm.response.json().offer;",
+              "pm.test('state', () => { pm.expect(f.agreed_price).to.eql(6800); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - wholesale bargain 3 mon x 6800",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyer2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"offer_id\": \"{{f3}}\"}], \"address\": {\"name\": \"Karim\", \"phone\": \"01799999999\", \"district_id\": 1, \"details\": \"House 2, Road 9\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201 wholesale, 20400', () => {",
+              "  pm.expect(o.type).to.eql('wholesale');",
+              "  pm.expect(o.items[0]).to.include({ kind: 'wholesale', qty: 3, unit: 'mon', price: 6800, line_total: 20400 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - pA is 275 kg",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 275', () => pm.expect(pm.response.json().product.stock).to.eql(275));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller sets fixed price",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/products/{{pA}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"negotiable\": false}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('negotiable false', () => pm.expect(pm.response.json().product.negotiable).to.eql(false));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start - now fixed price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"product_id\": \"{{pA}}\", \"qty\": 2, \"price\": 150}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 FIXED_PRICE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('FIXED_PRICE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller - bad negotiable value",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/products/{{pA}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"negotiable\": \"maybe\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_NEGOTIABLE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_NEGOTIABLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buyer - my bargains list",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/offers",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('1 bargain as buyer', () => pm.expect(pm.response.json().offers.length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

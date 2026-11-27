@@ -67,12 +67,21 @@ async function readFields(body, old) {
   const status = text('status') || 'active';
   if (!['active', 'hidden'].includes(status)) return { error: 'INVALID_STATUS' };
 
+  // FR-27: bargaining on (default) or fixed price
+  let negotiable = old ? Boolean(old.negotiable) : true;
+  if (has('negotiable')) {
+    const v = String(body.negotiable);
+    if (v !== 'true' && v !== 'false') return { error: 'INVALID_NEGOTIABLE' };
+    negotiable = v === 'true';
+  }
+
   return {
     values: {
       title, description, category_id: categoryId,
       retail_price: retailPrice, retail_unit: retailUnit, stock,
       wholesale_price: wholesalePrice, wholesale_unit: wholesaleUnit, min_wholesale_qty: minQty,
       status,
+      negotiable,
     },
   };
 }
