@@ -48,6 +48,11 @@ export default function AccountPage() {
           {t("account.myShop")} <span>→</span>
         </Link>
       )}
+      {user.role === "admin" && (
+        <Link href="/admin" className={link}>
+          🛠️ {t("admin.title")} <span>→</span>
+        </Link>
+      )}
       {user.role === "buyer" && (
         <Link href="/seller" className={link}>
           🌾 {t("account.becomeSeller")} <span>→</span>

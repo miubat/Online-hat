@@ -158,7 +158,17 @@
     "ALREADY_VERIFIED": "দোকান আগেই Verified",
     "INVALID_COURIER": "কুরিয়ারের নাম লিখুন",
     "INVALID_TRACKING": "ট্র্যাকিং নম্বর লিখুন",
-    "INVALID_REASON": "কারণ লিখুন"
+    "INVALID_REASON": "কারণ লিখুন",
+    "CANNOT_SUSPEND_ADMIN": "অ্যাডমিনকে বন্ধ করা যায় না",
+    "ALREADY_SUSPENDED": "আগেই বন্ধ করা",
+    "NOT_SUSPENDED": "বন্ধ করা নেই",
+    "NOT_VERIFIED": "এই দোকান যাচাইকৃত নয়",
+    "NOT_PENDING": "এটি আর অপেক্ষায় নেই",
+    "INVALID_NOTE": "কারণ লিখুন",
+    "CATEGORY_EXISTS": "এই ইংরেজি নামে ক্যাটাগরি আছে",
+    "CATEGORY_IN_USE": "এই ক্যাটাগরিতে পণ্য বা উপ-ক্যাটাগরি আছে, মোছা যাবে না",
+    "INVALID_PARENT": "শুধু উপরের ক্যাটাগরির ভেতরে যোগ করা যায়",
+    "INVALID_FAMOUS_PRODUCTS": "২৫৫ অক্ষরের মধ্যে লিখুন"
   },
   "cart": {
     "title": "আমার কার্ট",
@@ -320,6 +330,83 @@
       "photo": "NID-এর সামনের ছবি",
       "send": "যাচাইয়ের জন্য পাঠান",
       "shopFirst": "আগে দোকান খুলুন"
+    }
+  },
+  "admin": {
+    "title": "অ্যাডমিন প্যানেল",
+    "notAdmin": "এই অংশ শুধু Kheto অ্যাডমিনদের জন্য",
+    "needLogin": "অ্যাডমিন হিসেবে লগইন করুন",
+    "pendingNid": "{count, plural, other {#টি NID যাচাইয়ের অপেক্ষায়}}",
+    "menu": {
+      "verifications": "NID যাচাই",
+      "users": "ইউজার",
+      "sellers": "বিক্রেতা",
+      "categories": "ক্যাটাগরি",
+      "districts": "জেলা",
+      "featured": "বাছাই করা পণ্য"
+    },
+    "search": "খুঁজুন",
+    "searchPlaceholder": "ফোন বা নাম",
+    "all": "সব",
+    "nextPage": "পরের পাতা →",
+    "prevPage": "← আগের পাতা",
+    "empty": "কিছু নেই",
+    "reason": "কারণ",
+    "save": "সেভ",
+    "add": "যোগ করুন",
+    "delete": "মুছুন",
+    "edit": "বদলান",
+    "nid": {
+      "tabs": {
+        "pending": "অপেক্ষায়",
+        "approved": "অনুমোদিত",
+        "rejected": "বাতিল"
+      },
+      "number": "NID নম্বর",
+      "showPhoto": "NID ছবি দেখুন",
+      "approve": "অনুমোদন দিন",
+      "reject": "বাতিল করুন",
+      "rejectReason": "বাতিলের কারণ (বিক্রেতা দেখবেন)",
+      "sendReject": "বাতিল নিশ্চিত করুন",
+      "approveConfirm": "{shop} কে Verified ব্যাজ দেবেন?",
+      "note": "কারণ: {note}"
+    },
+    "users": {
+      "suspended": "বন্ধ করা",
+      "suspend": "বন্ধ করুন",
+      "unsuspend": "আবার চালু করুন",
+      "suspendReason": "বন্ধ করার কারণ",
+      "sendSuspend": "বন্ধ নিশ্চিত করুন",
+      "joined": "যোগ দিয়েছেন {date}",
+      "onlySuspended": "শুধু বন্ধ করা"
+    },
+    "sellers": {
+      "products": "{count} পণ্য",
+      "orders": "{count} অর্ডার",
+      "unverify": "Verified ব্যাজ সরান",
+      "unverifyConfirm": "{shop} থেকে Verified ব্যাজ সরাবেন?",
+      "onlyVerified": "শুধু যাচাইকৃত",
+      "onlyUnverified": "যাচাই হয়নি"
+    },
+    "categories": {
+      "nameBn": "বাংলা নাম",
+      "nameEn": "ইংরেজি নাম",
+      "parent": "কোন ক্যাটাগরির ভেতরে",
+      "top": "(সবচেয়ে উপরে)",
+      "addTitle": "নতুন ক্যাটাগরি",
+      "deleteConfirm": "{name} মুছবেন?"
+    },
+    "districts": {
+      "famous": "বিখ্যাত পণ্য",
+      "famousPlaceholder": "যেমন: আম, রেশম",
+      "saved": "সেভ হয়েছে ✓"
+    },
+    "featured": {
+      "current": "এখন বাছাই করা",
+      "none": "কোনো পণ্য বাছাই করা নেই",
+      "find": "পণ্য খুঁজে বাছাই করুন",
+      "feature": "বাছাই করুন ★",
+      "unfeature": "বাদ দিন"
     }
   }
 }

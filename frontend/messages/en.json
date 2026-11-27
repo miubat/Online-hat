@@ -158,7 +158,17 @@
     "ALREADY_VERIFIED": "Your shop is already verified",
     "INVALID_COURIER": "Enter the courier name",
     "INVALID_TRACKING": "Enter the tracking number",
-    "INVALID_REASON": "Enter a reason"
+    "INVALID_REASON": "Enter a reason",
+    "CANNOT_SUSPEND_ADMIN": "Admins can't be suspended",
+    "ALREADY_SUSPENDED": "Already suspended",
+    "NOT_SUSPENDED": "Not suspended",
+    "NOT_VERIFIED": "This shop is not verified",
+    "NOT_PENDING": "This is no longer waiting",
+    "INVALID_NOTE": "Enter a reason",
+    "CATEGORY_EXISTS": "A category with this English name exists",
+    "CATEGORY_IN_USE": "It has products or sub-categories, can't delete",
+    "INVALID_PARENT": "You can only add inside a top category",
+    "INVALID_FAMOUS_PRODUCTS": "Keep it under 255 letters"
   },
   "cart": {
     "title": "My cart",
@@ -320,6 +330,83 @@
       "photo": "Photo of NID front",
       "send": "Send for checking",
       "shopFirst": "Open your shop first"
+    }
+  },
+  "admin": {
+    "title": "Admin panel",
+    "notAdmin": "This part is only for Kheto admins",
+    "needLogin": "Log in as an admin",
+    "pendingNid": "{count, plural, one {# NID waiting for check} other {# NIDs waiting for check}}",
+    "menu": {
+      "verifications": "NID checks",
+      "users": "Users",
+      "sellers": "Sellers",
+      "categories": "Categories",
+      "districts": "Districts",
+      "featured": "Featured products"
+    },
+    "search": "Search",
+    "searchPlaceholder": "Phone or name",
+    "all": "All",
+    "nextPage": "Next page →",
+    "prevPage": "← Previous page",
+    "empty": "Nothing here",
+    "reason": "Reason",
+    "save": "Save",
+    "add": "Add",
+    "delete": "Delete",
+    "edit": "Edit",
+    "nid": {
+      "tabs": {
+        "pending": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "number": "NID number",
+      "showPhoto": "Show NID photo",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectReason": "Reason (the seller will see it)",
+      "sendReject": "Confirm reject",
+      "approveConfirm": "Give {shop} the Verified badge?",
+      "note": "Reason: {note}"
+    },
+    "users": {
+      "suspended": "Suspended",
+      "suspend": "Suspend",
+      "unsuspend": "Unsuspend",
+      "suspendReason": "Reason for suspending",
+      "sendSuspend": "Confirm suspend",
+      "joined": "Joined {date}",
+      "onlySuspended": "Suspended only"
+    },
+    "sellers": {
+      "products": "{count} products",
+      "orders": "{count} orders",
+      "unverify": "Remove Verified badge",
+      "unverifyConfirm": "Remove the Verified badge from {shop}?",
+      "onlyVerified": "Verified only",
+      "onlyUnverified": "Not verified"
+    },
+    "categories": {
+      "nameBn": "Bangla name",
+      "nameEn": "English name",
+      "parent": "Inside which category",
+      "top": "(top level)",
+      "addTitle": "New category",
+      "deleteConfirm": "Delete {name}?"
+    },
+    "districts": {
+      "famous": "Famous products",
+      "famousPlaceholder": "e.g. mango, silk",
+      "saved": "Saved ✓"
+    },
+    "featured": {
+      "current": "Featured now",
+      "none": "No featured products",
+      "find": "Find a product to feature",
+      "feature": "Feature ★",
+      "unfeature": "Remove"
     }
   }
 }
