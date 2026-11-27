@@ -1,0 +1,165 @@
+// FR-15/16: buyer checks out the cart (kept on the phone) with Cash on Delivery.
+// One order per seller. Prices come from the database, never from the phone.
+const express = require('express');
+const db = require('../db');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const { normalizePhone } = require('../services/phone');
+const { deliveryFee, money, findOrders, orderJson } = require('../services/orders');
+
+const router = express.Router();
+
+// Buyers order; a seller can also buy
+router.use(requireAuth, requireRole('buyer', 'seller'));
+
+const MAX_ITEMS = 50;
+const MAX_QTY = 10000;
+const WHOLE_UNITS = ['piece', 'dozen']; // can't buy 1.5 pieces
+
+// A checkout problem: becomes an error response with this status and body
+class OrderError extends Error {
+  constructor(status, body) {
+    super(body.error);
+    this.status = status;
+    this.body = body;
+  }
+}
+const fail = (status, error, extra = {}) => {
+  throw new OrderError(status, { error, ...extra });
+};
+
+// Reads the cart: [{ product_id, qty }] -> Map(productId => qty)
+function readItems(items) {
+  if (!Array.isArray(items) || items.length < 1 || items.length > MAX_ITEMS) fail(400, 'INVALID_ITEMS');
+
+  const wanted = new Map();
+  for (const item of items) {
+    const id = Number(item?.product_id);
+    const qty = Number(item?.qty);
+    if (!Number.isInteger(id) || id < 1) fail(400, 'INVALID_ITEMS');
+    // more than 0, at most 2 decimals (e.g. 2.5 kg)
+    if (!Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY || money(qty) !== qty) fail(400, 'INVALID_QTY', { product_id: id });
+    if (wanted.has(id)) fail(400, 'DUPLICATE_ITEM', { product_id: id });
+    wanted.set(id, qty);
+  }
+  return wanted;
+}
+
+// Reads the delivery address; returns the clean values and the district name
+async function readAddress(address) {
+  const a = address || {};
+  const text = (v) => (typeof v === 'string' ? v.trim() : '');
+
+  const name = text(a.name);
+  if (!name || name.length > 100) fail(400, 'INVALID_NAME');
+
+  const phone = normalizePhone(a.phone);
+  if (!phone) fail(400, 'INVALID_PHONE');
+
+  const [districts] = await db.query('SELECT id, name_en FROM districts WHERE id = ?', [Number(a.district_id) || 0]);
+  if (!districts[0]) fail(400, 'INVALID_DISTRICT');
+
+  const upazila = text(a.upazila) || null;
+  if (upazila && upazila.length > 50) fail(400, 'INVALID_UPAZILA');
+
+  const details = text(a.details);
+  if (details.length < 5 || details.length > 255) fail(400, 'INVALID_ADDRESS');
+
+  return {
+    district: districts[0],
+    values: { ship_name: name, ship_phone: phone, ship_district_id: districts[0].id, ship_upazila: upazila, ship_address: details },
+  };
+}
+
+// Place the order.
+// Body: { items: [{ product_id, qty }], address: { name, phone, district_id, upazila, details }, payment_method: 'cod' }
+router.post('/', async (req, res) => {
+  const body = req.body || {};
+  const conn = await db.getConnection();
+
+  try {
+    // 1. Check the input
+    const wanted = readItems(body.items);
+    const paymentMethod = body.payment_method ?? 'cod';
+    if (paymentMethod !== 'cod') fail(400, 'INVALID_PAYMENT_METHOD'); // bKash/Nagad come in Version 2
+    const { district, values: address } = await readAddress(body.address);
+
+    // 2. Lock the products, so two buyers can't buy the same last item
+    await conn.beginTransaction();
+    const [products] = await conn.query(
+      `SELECT p.id, p.seller_id, p.title, p.retail_price, p.retail_unit, p.stock, p.status, s.user_id AS owner_id
+       FROM products p JOIN sellers s ON s.id = p.seller_id
+       WHERE p.id IN (?) FOR UPDATE`,
+      [[...wanted.keys()]]
+    );
+
+    // 3. Check each product and group the cart by seller
+    const bySeller = new Map(); // sellerId => [{ product, qty }]
+    for (const [id, qty] of wanted) {
+      const product = products.find((p) => p.id === id);
+      if (!product || product.status !== 'active') fail(409, 'PRODUCT_UNAVAILABLE', { product_id: id });
+      if (product.owner_id === req.user.id) fail(409, 'OWN_PRODUCT', { product_id: id });
+      if (WHOLE_UNITS.includes(product.retail_unit) && !Number.isInteger(qty)) fail(400, 'INVALID_QTY', { product_id: id });
+      if (Number(product.stock) < qty) fail(409, 'OUT_OF_STOCK', { product_id: id, available: Number(product.stock) });
+
+      if (!bySeller.has(product.seller_id)) bySeller.set(product.seller_id, []);
+      bySeller.get(product.seller_id).push({ product, qty });
+    }
+
+    // 4. Save one order per seller and take the items out of stock
+    const fee = deliveryFee(district.name_en);
+    const orderIds = [];
+    for (const [sellerId, lines] of bySeller) {
+      const subtotal = money(lines.reduce((sum, l) => sum + money(Number(l.product.retail_price) * l.qty), 0));
+      const [ins] = await conn.query('INSERT INTO orders SET ?', [{
+        buyer_id: req.user.id,
+        seller_id: sellerId,
+        type: 'retail',
+        subtotal,
+        delivery_fee: fee,
+        total: money(subtotal + fee),
+        payment_method: paymentMethod,
+        ...address,
+      }]);
+
+      for (const { product, qty } of lines) {
+        await conn.query('INSERT INTO order_items SET ?', [{
+          order_id: ins.insertId,
+          product_id: product.id,
+          title: product.title,
+          qty,
+          unit: product.retail_unit,
+          price: product.retail_price,
+        }]);
+        await conn.query('UPDATE products SET stock = stock - ? WHERE id = ?', [qty, product.id]);
+      }
+      orderIds.push(ins.insertId);
+    }
+
+    await conn.commit();
+
+    const orders = (await findOrders('o.id IN (?)', [orderIds])).map(orderJson);
+    const grandTotal = money(orders.reduce((sum, o) => sum + o.total, 0));
+    res.status(201).json({ orders, grand_total: grandTotal });
+  } catch (err) {
+    await conn.rollback(); // nothing is saved if any step fails
+    if (err instanceof OrderError) return res.status(err.status).json(err.body);
+    throw err;
+  } finally {
+    conn.release();
+  }
+});
+
+// My orders, newest first
+router.get('/', async (req, res) => {
+  const orders = await findOrders('o.buyer_id = ?', [req.user.id]);
+  res.json({ orders: orders.map(orderJson) });
+});
+
+// One of my orders
+router.get('/:id', async (req, res) => {
+  const [order] = await findOrders('o.id = ? AND o.buyer_id = ?', [Number(req.params.id) || 0, req.user.id]);
+  if (!order) return res.status(404).json({ error: 'ORDER_NOT_FOUND' });
+  res.json({ order: orderJson(order) });
+});
+
+module.exports = router;

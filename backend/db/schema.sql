@@ -106,3 +106,43 @@ CREATE TABLE IF NOT EXISTS product_images (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (product_id) REFERENCES products(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-15/16: one order per seller (a cart with 2 sellers makes 2 orders)
+CREATE TABLE IF NOT EXISTS orders (
+  id               INT AUTO_INCREMENT PRIMARY KEY,
+  buyer_id         INT NOT NULL,
+  seller_id        INT NOT NULL,
+  type             ENUM('retail','wholesale') NOT NULL DEFAULT 'retail',
+  subtotal         DECIMAL(12,2) NOT NULL,       -- items only
+  delivery_fee     DECIMAL(10,2) NOT NULL,
+  total            DECIMAL(12,2) NOT NULL,       -- subtotal + delivery_fee
+  commission       DECIMAL(10,2) NOT NULL DEFAULT 0, -- free during the pilot
+  payment_method   ENUM('cod','bkash','nagad') NOT NULL, -- only cod in Version 1
+  payment_status   ENUM('unpaid','paid') NOT NULL DEFAULT 'unpaid',
+  status           ENUM('pending','confirmed','shipped','delivered','cancelled') NOT NULL DEFAULT 'pending',
+  ship_name        VARCHAR(100) NOT NULL,
+  ship_phone       VARCHAR(15) NOT NULL,
+  ship_district_id INT NOT NULL,
+  ship_upazila     VARCHAR(50) NULL,
+  ship_address     VARCHAR(255) NOT NULL,        -- house, road, village
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_buyer (buyer_id),
+  INDEX idx_seller_status (seller_id, status),
+  FOREIGN KEY (buyer_id) REFERENCES users(id),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id),
+  FOREIGN KEY (ship_district_id) REFERENCES districts(id)
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-15: items in an order. Title and price are copied, so later edits don't change old orders.
+CREATE TABLE IF NOT EXISTS order_items (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT NOT NULL,
+  product_id INT NOT NULL,
+  title      VARCHAR(150) NOT NULL,
+  qty        DECIMAL(10,2) NOT NULL,
+  unit       VARCHAR(10) NOT NULL,
+  price      DECIMAL(10,2) NOT NULL,             -- per unit, at order time
+  FOREIGN KEY (order_id) REFERENCES orders(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) DEFAULT CHARSET = utf8mb4;

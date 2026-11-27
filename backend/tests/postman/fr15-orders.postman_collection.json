@@ -1,0 +1,1566 @@
+{
+  "info": {
+    "name": "Kheto FR-15/16 Checkout with Cash on Delivery",
+    "description": "API tests for FR-15 and FR-16 (COD). Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '017' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneSeller2', 'phoneBuyer', 'phoneNoRole'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller2}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Code', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller2}}\", \"code\": \"{{seller2Code}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller2 - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('seller2Token', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - no-role user logs in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneNoRole}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('noRoleCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - no-role user token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneNoRole}}\", \"code\": \"{{noRoleCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('noRoleToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - ids",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const d = pm.response.json().districts;",
+              "pm.collectionVariables.set('dhakaId', d.find((x) => x.name_en === 'Dhaka').id);",
+              "pm.collectionVariables.set('natoreId', d.find((x) => x.name_en === 'Natore').id);",
+              "pm.collectionVariables.set('rajshahiId', d.find((x) => x.name_en === 'Rajshahi').id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop Order Shop One",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Order Shop One\", \"district_id\": \"{{rajshahiId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop Order Shop Two",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Order Shop Two\", \"district_id\": \"{{natoreId}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add p1 (Patali Gur, 10 kg at 120)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Patali Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "120",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "10",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p1', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add p2 (Honey Jar, 3 piece at 500)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Honey Jar",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "piece",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "3",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p2', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add p3 (Hidden Gur, 10 kg at 50)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Hidden Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "50",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "10",
+              "type": "text"
+            },
+            {
+              "key": "status",
+              "value": "hidden",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p3', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - add p4 (Natore Gur, 5 kg at 300)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Natore Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "300",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "5",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('p4', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - no token",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - user without a role",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{noRoleToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403 FORBIDDEN', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json().error).to.eql('FORBIDDEN');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - empty cart",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_ITEMS', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_ITEMS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - qty zero",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 0}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - qty with 3 decimals",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1.255}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - half a piece",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p2}}\", \"qty\": 1.5}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_QTY');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - same product twice",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}, {\"product_id\": \"{{p1}}\", \"qty\": 2}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 DUPLICATE_ITEM', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('DUPLICATE_ITEM');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - unknown product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": 999999999, \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 PRODUCT_UNAVAILABLE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('PRODUCT_UNAVAILABLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - hidden product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p3}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 PRODUCT_UNAVAILABLE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('PRODUCT_UNAVAILABLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - more than stock",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p2}}\", \"qty\": 4}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OUT_OF_STOCK', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OUT_OF_STOCK');",
+              "});",
+              "pm.test('says 3 left', () => pm.expect(pm.response.json().available).to.eql(3));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - seller buys own product",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OWN_PRODUCT', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OWN_PRODUCT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - no name",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \" \", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_NAME', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_NAME');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - bad phone",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"12345\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PHONE', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PHONE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - unknown district",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": 999999, \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_DISTRICT', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_DISTRICT');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - address too short",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"x\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_ADDRESS', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_ADDRESS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - bKash not yet",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}, \"payment_method\": \"bkash\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_PAYMENT_METHOD', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_PAYMENT_METHOD');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - cart with 2 sellers makes 2 orders (Dhaka fee 60)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 2.5}, {\"product_id\": \"{{p2}}\", \"qty\": 2}, {\"product_id\": \"{{p4}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}, \"payment_method\": \"cod\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('201 with 2 orders', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(body.orders.length).to.eql(2);",
+              "});",
+              "const one = body.orders.find((o) => o.shop.name === 'Order Shop One');",
+              "const two = body.orders.find((o) => o.shop.name === 'Order Shop Two');",
+              "pm.test('shop one: 2.5 kg x 120 + 2 x 500 = 1300, + 60 = 1360', () => {",
+              "  pm.expect(one.items.map((i) => i.line_total)).to.eql([300, 1000]);",
+              "  pm.expect([one.subtotal, one.delivery_fee, one.total]).to.eql([1300, 60, 1360]);",
+              "});",
+              "pm.test('shop two: 300 + 60 = 360', () => pm.expect([two.subtotal, two.delivery_fee, two.total]).to.eql([300, 60, 360]));",
+              "pm.test('grand total 1720', () => pm.expect(body.grand_total).to.eql(1720));",
+              "pm.test('COD, unpaid, pending, address saved', () => {",
+              "  pm.expect(one.payment_method).to.eql('cod');",
+              "  pm.expect(one.payment_status).to.eql('unpaid');",
+              "  pm.expect(one.status).to.eql('pending');",
+              "  pm.expect(one.address.district_en).to.eql('Dhaka');",
+              "  pm.expect(one.address.phone).to.eql('01711111111');",
+              "});",
+              "pm.collectionVariables.set('orderOne', one.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - p1 is 7.5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 7.5', () => pm.expect(pm.response.json().product.stock).to.eql(7.5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - p2 is 1",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p2}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 1', () => pm.expect(pm.response.json().product.stock).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - p4 is 4",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p4}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 4', () => pm.expect(pm.response.json().product.stock).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - one item short -> nothing is saved",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}, {\"product_id\": \"{{p2}}\", \"qty\": 2}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OUT_OF_STOCK', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OUT_OF_STOCK');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - p1 is 7.5",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{p1}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 7.5', () => pm.expect(pm.response.json().product.stock).to.eql(7.5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - outside Dhaka fee 120, phone with +88",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p4}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"+8801722222222\", \"district_id\": \"{{natoreId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201, fee 120, phone cleaned', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect([o.subtotal, o.delivery_fee, o.total]).to.eql([300, 120, 420]);",
+              "  pm.expect(o.address.phone).to.eql('01722222222');",
+              "});",
+              "pm.collectionVariables.set('orderTwo', o.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My orders - newest first",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ids = pm.response.json().orders.map((o) => o.id);",
+              "pm.test('200, 3 orders, newest first', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(ids.length).to.eql(3);",
+              "  pm.expect(ids[0]).to.eql(Number(pm.collectionVariables.get('orderTwo')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My order - open one",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderOne}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 with items', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().order.items[0].title).to.eql('Patali Gur');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - someone else's is hidden",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/orders/{{orderOne}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404 ORDER_NOT_FOUND', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.eql('ORDER_NOT_FOUND');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order - a seller can also buy",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{seller2Token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{p1}}\", \"qty\": 1}], \"address\": {\"name\": \"Karim\", \"phone\": \"01711111111\", \"district_id\": \"{{dhakaId}}\", \"upazila\": \"Mirpur\", \"details\": \"House 5, Road 2\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
