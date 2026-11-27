@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* Kheto theme: field green + gur brown. Big, simple, mobile first (NFR-01, NFR-03) */
+@theme {
+  --color-brand: #15803d;
+  --color-brand-dark: #166534;
+  --color-brand-light: #dcfce7;
+  --color-gur: #b45309;
+  --color-gur-light: #fef3c7;
+  --color-page: #f7f7f2;
+  --font-sans: var(--font-bangla), system-ui, sans-serif;
+}
+
+html {
+  font-size: 17px; /* a bit larger than usual, easier on small phones */
+}
+
+body {
+  background: var(--color-page);
+  color: #1c1917;
+}

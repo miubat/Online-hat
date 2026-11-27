@@ -1,0 +1,133 @@
+{
+  "app": {
+    "name": "Kheto",
+    "tagline": "From the field, straight to you",
+    "description": "Buy authentic produce directly from farmers and makers"
+  },
+  "nav": {
+    "home": "Home",
+    "search": "Search",
+    "cart": "Cart",
+    "account": "Me"
+  },
+  "common": {
+    "loading": "Loading...",
+    "retry": "Try again",
+    "back": "Back",
+    "save": "Save",
+    "cancel": "Cancel",
+    "seeAll": "See all",
+    "verified": "Verified",
+    "noRating": "No reviews yet",
+    "reviews": "{count, plural, one {# review} other {# reviews}}",
+    "language": "বাংলা"
+  },
+  "units": {
+    "kg": "kg",
+    "piece": "piece",
+    "litre": "litre",
+    "dozen": "dozen",
+    "mon": "mon"
+  },
+  "home": {
+    "searchPlaceholder": "Search gur, rice, mango...",
+    "featured": "Featured",
+    "categories": "Categories",
+    "districts": "Famous by district",
+    "newest": "New products",
+    "empty": "No products yet"
+  },
+  "search": {
+    "title": "Find products",
+    "results": "{count, plural, one {# product} other {# products}}",
+    "noResults": "Nothing found. Try another word.",
+    "filters": "Filters",
+    "district": "District",
+    "category": "Category",
+    "any": "Any",
+    "minPrice": "Min price",
+    "maxPrice": "Max price",
+    "wholesaleOnly": "Wholesale only",
+    "verifiedOnly": "Verified shops only",
+    "minRating": "Rating at least",
+    "sort": "Sort",
+    "sortNewest": "Newest first",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "apply": "Show",
+    "clear": "Clear",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "product": {
+    "retail": "Retail",
+    "wholesale": "Wholesale",
+    "perUnit": "per {unit}",
+    "minQty": "min {qty} {unit}",
+    "stock": "In stock: {qty} {unit}",
+    "outOfStock": "Out of stock",
+    "description": "Description",
+    "seller": "Seller",
+    "visitShop": "Visit shop",
+    "shareFacebook": "Share on Facebook",
+    "addToCart": "Add to cart",
+    "added": "Added to cart ✓",
+    "quantity": "Quantity",
+    "reviews": "Reviews",
+    "notFound": "Product not found"
+  },
+  "shop": {
+    "products": "Products from this shop",
+    "reviews": "Buyer reviews",
+    "notFound": "Shop not found"
+  },
+  "login": {
+    "title": "Log in",
+    "subtitle": "No password. We send a code to your phone.",
+    "phone": "Mobile number",
+    "phonePlaceholder": "01XXXXXXXXX",
+    "sendCode": "Send code",
+    "code": "6-digit code",
+    "codeSentTo": "Code sent to {phone}",
+    "verify": "Log in",
+    "changePhone": "Change number",
+    "devCode": "Test code: {code}",
+    "chooseRole": "What do you want to do?",
+    "yourName": "Your name",
+    "roleBuyer": "I want to buy",
+    "roleBuyerHint": "Buy authentic produce directly",
+    "roleSeller": "I want to sell",
+    "roleSellerHint": "Open your own shop. Sellers can buy too.",
+    "continue": "Continue"
+  },
+  "account": {
+    "title": "My account",
+    "myOrders": "My orders",
+    "myShop": "My shop",
+    "becomeSeller": "Become a seller",
+    "logout": "Log out",
+    "role": {
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "admin": "Admin"
+    }
+  },
+  "errors": {
+    "INVALID_PHONE": "Enter a valid mobile number (01XXXXXXXXX)",
+    "INVALID_CODE": "Enter the 6-digit code",
+    "WRONG_OTP": "Wrong code",
+    "OTP_EXPIRED": "Code expired, get a new one",
+    "TOO_MANY_ATTEMPTS": "Too many wrong tries, get a new code",
+    "TOO_MANY_REQUESTS": "Too many tries, please wait 15 minutes",
+    "ACCOUNT_SUSPENDED": "Your account is suspended. Please contact us.",
+    "INVALID_NAME": "Enter your name",
+    "NETWORK_ERROR": "No internet connection, try again",
+    "OUT_OF_STOCK": "Not enough stock",
+    "PRODUCT_UNAVAILABLE": "A product is no longer available",
+    "OWN_PRODUCT": "You can't buy your own product",
+    "INVALID_ADDRESS": "Enter the full address (at least 5 letters)",
+    "INVALID_DISTRICT": "Choose a district",
+    "UNAUTHORIZED": "Please log in again",
+    "default": "Something went wrong, try again"
+  }
+}

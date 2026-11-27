@@ -1,0 +1,133 @@
+{
+  "app": {
+    "name": "খেতো",
+    "tagline": "ক্ষেত থেকে, সরাসরি আপনার কাছে",
+    "description": "কৃষক ও উৎপাদকের কাছ থেকে সরাসরি খাঁটি পণ্য কিনুন"
+  },
+  "nav": {
+    "home": "হোম",
+    "search": "খুঁজুন",
+    "cart": "কার্ট",
+    "account": "আমার"
+  },
+  "common": {
+    "loading": "লোড হচ্ছে...",
+    "retry": "আবার চেষ্টা করুন",
+    "back": "পিছনে",
+    "save": "সেভ করুন",
+    "cancel": "বাতিল",
+    "seeAll": "সব দেখুন",
+    "verified": "যাচাইকৃত",
+    "noRating": "এখনো রিভিউ নেই",
+    "reviews": "{count, plural, other {#টি রিভিউ}}",
+    "language": "English"
+  },
+  "units": {
+    "kg": "কেজি",
+    "piece": "পিস",
+    "litre": "লিটার",
+    "dozen": "ডজন",
+    "mon": "মণ"
+  },
+  "home": {
+    "searchPlaceholder": "গুড়, চাল, আম খুঁজুন...",
+    "featured": "বাছাই করা পণ্য",
+    "categories": "ক্যাটাগরি",
+    "districts": "জেলার বিখ্যাত পণ্য",
+    "newest": "নতুন পণ্য",
+    "empty": "এখনো কোনো পণ্য নেই"
+  },
+  "search": {
+    "title": "পণ্য খুঁজুন",
+    "results": "{count, plural, other {#টি পণ্য}}",
+    "noResults": "কিছু পাওয়া যায়নি। অন্য শব্দে খুঁজে দেখুন।",
+    "filters": "ফিল্টার",
+    "district": "জেলা",
+    "category": "ক্যাটাগরি",
+    "any": "সব",
+    "minPrice": "সর্বনিম্ন দাম",
+    "maxPrice": "সর্বোচ্চ দাম",
+    "wholesaleOnly": "শুধু পাইকারি",
+    "verifiedOnly": "শুধু যাচাইকৃত দোকান",
+    "minRating": "রেটিং কমপক্ষে",
+    "sort": "সাজান",
+    "sortNewest": "নতুন আগে",
+    "sortPriceAsc": "দাম: কম থেকে বেশি",
+    "sortPriceDesc": "দাম: বেশি থেকে কম",
+    "apply": "দেখান",
+    "clear": "মুছুন",
+    "prev": "আগের পাতা",
+    "next": "পরের পাতা"
+  },
+  "product": {
+    "retail": "খুচরা",
+    "wholesale": "পাইকারি",
+    "perUnit": "প্রতি {unit}",
+    "minQty": "কমপক্ষে {qty} {unit}",
+    "stock": "স্টকে আছে: {qty} {unit}",
+    "outOfStock": "স্টক শেষ",
+    "description": "বিবরণ",
+    "seller": "বিক্রেতা",
+    "visitShop": "দোকান দেখুন",
+    "shareFacebook": "ফেসবুকে শেয়ার করুন",
+    "addToCart": "কার্টে যোগ করুন",
+    "added": "কার্টে যোগ হয়েছে ✓",
+    "quantity": "পরিমাণ",
+    "reviews": "রিভিউ",
+    "notFound": "পণ্যটি পাওয়া যায়নি"
+  },
+  "shop": {
+    "products": "এই দোকানের পণ্য",
+    "reviews": "ক্রেতাদের রিভিউ",
+    "notFound": "দোকানটি পাওয়া যায়নি"
+  },
+  "login": {
+    "title": "লগইন করুন",
+    "subtitle": "পাসওয়ার্ড লাগবে না, ফোনে কোড যাবে",
+    "phone": "মোবাইল নম্বর",
+    "phonePlaceholder": "01XXXXXXXXX",
+    "sendCode": "কোড পাঠান",
+    "code": "৬ সংখ্যার কোড",
+    "codeSentTo": "{phone} নম্বরে কোড পাঠানো হয়েছে",
+    "verify": "লগইন",
+    "changePhone": "নম্বর বদলান",
+    "devCode": "টেস্ট কোড: {code}",
+    "chooseRole": "আপনি কী করতে চান?",
+    "yourName": "আপনার নাম",
+    "roleBuyer": "আমি কিনব",
+    "roleBuyerHint": "খাঁটি পণ্য সরাসরি কিনুন",
+    "roleSeller": "আমি বিক্রি করব",
+    "roleSellerHint": "নিজের দোকান খুলুন, বিক্রেতারা কিনতেও পারেন",
+    "continue": "চালিয়ে যান"
+  },
+  "account": {
+    "title": "আমার অ্যাকাউন্ট",
+    "myOrders": "আমার অর্ডার",
+    "myShop": "আমার দোকান",
+    "becomeSeller": "বিক্রেতা হোন",
+    "logout": "লগআউট",
+    "role": {
+      "buyer": "ক্রেতা",
+      "seller": "বিক্রেতা",
+      "admin": "অ্যাডমিন"
+    }
+  },
+  "errors": {
+    "INVALID_PHONE": "সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)",
+    "INVALID_CODE": "৬ সংখ্যার কোড দিন",
+    "WRONG_OTP": "কোড ভুল হয়েছে",
+    "OTP_EXPIRED": "কোডের মেয়াদ শেষ, নতুন কোড নিন",
+    "TOO_MANY_ATTEMPTS": "অনেকবার ভুল হয়েছে, নতুন কোড নিন",
+    "TOO_MANY_REQUESTS": "অনেকবার চেষ্টা হয়েছে, ১৫ মিনিট পরে আবার চেষ্টা করুন",
+    "ACCOUNT_SUSPENDED": "আপনার অ্যাকাউন্ট বন্ধ আছে। সাহায্যের জন্য যোগাযোগ করুন।",
+    "INVALID_NAME": "নাম লিখুন",
+    "NETWORK_ERROR": "ইন্টারনেট সংযোগ নেই, আবার চেষ্টা করুন",
+    "OUT_OF_STOCK": "যথেষ্ট স্টক নেই",
+    "PRODUCT_UNAVAILABLE": "একটি পণ্য আর পাওয়া যাচ্ছে না",
+    "OWN_PRODUCT": "নিজের পণ্য কেনা যায় না",
+    "INVALID_ADDRESS": "পুরো ঠিকানা লিখুন (কমপক্ষে ৫ অক্ষর)",
+    "INVALID_DISTRICT": "জেলা বাছাই করুন",
+    "UNAUTHORIZED": "আবার লগইন করুন",
+    "default": "কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন"
+  }
+}
