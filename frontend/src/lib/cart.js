@@ -45,6 +45,21 @@ export function removeItem(key) {
   cart.set(cart.get().filter((i) => itemKey(i) !== key));
 }
 
+// An agreed bargain (FR-27, or a chosen wanted-board offer FR-17) as a cart line
+export const offerToCartItem = (offer) => ({
+  offer_id: offer.id,
+  product_id: offer.product.id,
+  kind: offer.kind,
+  qty: offer.qty,
+  minQty: offer.qty,
+  maxQty: offer.qty,
+  price: offer.agreed_price,
+  unit: offer.unit,
+  title: offer.product.title,
+  image: offer.product.image,
+  shop: offer.shop,
+});
+
 // What the server needs at checkout
 export const toOrderItem = (i) =>
   i.offer_id ? { offer_id: i.offer_id } : { product_id: i.product_id, qty: i.qty, kind: i.kind || "retail" };

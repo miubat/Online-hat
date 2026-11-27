@@ -13,7 +13,7 @@ const nidUpload = privateImageUpload('nid'); // private: only admin can see
 // Shop links that would clash with app pages (keep in sync with frontend/src/app folders)
 const RESERVED_SLUGS = [
   'admin', 'api', 'shop', 'shops', 'seller', 'login', 'search', 'cart', 'uploads',
-  'account', 'checkout', 'orders', 'products', 'manifest', 'dordam',
+  'account', 'checkout', 'orders', 'products', 'manifest', 'dordam', 'requests',
 ];
 const SLUG_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/; // e.g. natore-gur-2
 

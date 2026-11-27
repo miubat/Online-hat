@@ -9,7 +9,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { session, useSaved } from "@/lib/store";
 import { useAuthApi } from "@/lib/useAuthApi";
 import { useErrorText } from "@/lib/errors";
-import { addToCart, money } from "@/lib/cart";
+import { addToCart, offerToCartItem, money } from "@/lib/cart";
 import { sellerCounterPrices, buyerCounterPrices } from "@/lib/dordam";
 import { formatNumber } from "@/lib/format";
 import NeedLogin from "@/components/NeedLogin";
@@ -116,19 +116,7 @@ function OfferCard({ offer, onChange }) {
 
   // Agreed: put the deal in the cart at the agreed price and go there
   function buyNow() {
-    addToCart({
-      offer_id: offer.id,
-      product_id: offer.product.id,
-      kind: offer.kind,
-      qty: offer.qty,
-      minQty: offer.qty,
-      maxQty: offer.qty,
-      price: offer.agreed_price,
-      unit: offer.unit,
-      title: offer.product.title,
-      image: offer.product.image,
-      shop: offer.shop,
-    });
+    addToCart(offerToCartItem(offer));
     router.push("/cart");
   }
 

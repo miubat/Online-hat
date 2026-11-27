@@ -16,6 +16,12 @@ function between(low, high, points) {
 export const firstOfferPrices = (listPrice) =>
   between(listPrice / 2, listPrice, [0.9, 0.8, 0.7]).filter((v) => v >= listPrice / 2);
 
+// Wanted board: a seller's offer, starting at their own price (never above the buyer's highest)
+export function rfqOfferPrices(ownPrice, maxPrice) {
+  const top = maxPrice ? Math.min(ownPrice, maxPrice) : ownPrice;
+  return [top, ...between(top / 2, top, [0.95, 0.9])];
+}
+
 // Seller's counter: between the buyer's price and the seller's own price
 export const sellerCounterPrices = (buyerPrice, listPrice) => between(buyerPrice, listPrice + 0.01, [0.75, 0.5, 0.25]);
 

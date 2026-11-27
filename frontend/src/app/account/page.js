@@ -43,6 +43,12 @@ export default function AccountPage() {
       <Link href="/orders" className={link}>
         {t("account.myOrders")} <span>→</span>
       </Link>
+      <Link href="/dordam" className={link}>
+        🤝 {t("dordam.title")} <span>→</span>
+      </Link>
+      <Link href="/requests" className={link}>
+        📢 {t("rfq.title")} <span>→</span>
+      </Link>
       {user.role === "seller" && (
         <Link href="/seller" className={link}>
           {t("account.myShop")} <span>→</span>

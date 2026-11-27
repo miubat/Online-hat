@@ -20,6 +20,7 @@ export default function SellerHomePage() {
 function SellerHome() {
   const t = useTranslations("seller");
   const tDordam = useTranslations("dordam");
+  const tRfq = useTranslations("rfq");
   const authApi = useAuthApi();
   const errorText = useErrorText();
   const [shop, setShop] = useState(undefined); // undefined = loading, null = no shop yet
@@ -80,6 +81,8 @@ function SellerHome() {
           { href: "/seller/orders", icon: "🧾", label: t("orders") },
           { href: "/seller/shop", icon: "🏪", label: t("editShop") },
           { href: "/seller/verification", icon: "✅", label: t("verification") },
+          { href: "/requests", icon: "📢", label: tRfq("title") },
+          { href: "/dordam", icon: "🤝", label: tDordam("title") },
         ].map((l) => (
           <Link key={l.href} href={l.href} className="rounded-2xl bg-white p-4 text-center shadow-sm">
             <span className="block text-3xl">{l.icon}</span>

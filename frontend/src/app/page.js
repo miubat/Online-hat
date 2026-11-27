@@ -46,6 +46,11 @@ export default async function Home() {
         <p className="mt-1 text-stone-600">{t("app.description")}</p>
       </section>
 
+      {/* FR-17: wanted board, like a trader calling out at the haat */}
+      <Link href="/requests" className="block rounded-2xl bg-gur p-4 text-lg font-semibold text-white">
+        {t("rfq.banner")} →
+      </Link>
+
       {featured.products.length > 0 && (
         <Section title={t("home.featured")}>
           <ProductGrid products={featured.products} />
