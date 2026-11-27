@@ -1,0 +1,766 @@
+{
+  "info": {
+    "name": "Kheto FR-28 Wholesale orders",
+    "description": "API tests for FR-28 (buy at the wholesale price, stock in kg). Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone numbers for each run, so old data never clashes",
+          "function randomPhone() { return '017' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'); }",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  ['phoneSeller', 'phoneBuyer'].forEach((k) => pm.collectionVariables.set(k, randomPhone()));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneBuyer}}\", \"code\": \"{{buyerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup buyer - choose buyer",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"buyer\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 buyer', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - shop",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\": \"Paikari Shop\", \"district_id\": 1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product pA",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Paikari Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "120",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "4000",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_unit",
+              "value": "mon",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pA', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product pB",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Honey Jar",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "piece",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "10",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pB', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup - product pX",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Bad Honey",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "piece",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "10",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "4000",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 WHOLESALE_NEEDS_KG', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('WHOLESALE_NEEDS_KG');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - product has no wholesale price",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pB}}\", \"qty\": 5, \"kind\": \"wholesale\"}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 WHOLESALE_NOT_AVAILABLE', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('WHOLESALE_NOT_AVAILABLE');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - below minimum",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pA}}\", \"qty\": 1, \"kind\": \"wholesale\"}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 BELOW_MIN_QTY', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('BELOW_MIN_QTY');",
+              "});",
+              "pm.test('says min 2', () => pm.expect(pm.response.json().min_qty).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - unknown kind",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pA}}\", \"qty\": 2, \"kind\": \"bulk\"}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_ITEMS', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.eql('INVALID_ITEMS');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - 6 mon is 240 kg, only 200 kg",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pA}}\", \"qty\": 6, \"kind\": \"wholesale\"}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 OUT_OF_STOCK', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().error).to.eql('OUT_OF_STOCK');",
+              "});",
+              "pm.test('200 kg left', () => pm.expect(pm.response.json().available).to.eql(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale - 3 mon at 4000",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pA}}\", \"qty\": 3, \"kind\": \"wholesale\"}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201 wholesale order', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(o.type).to.eql('wholesale');",
+              "});",
+              "pm.test('3 mon x 4000 = 12000', () => {",
+              "  pm.expect(o.items[0]).to.include({ kind: 'wholesale', qty: 3, unit: 'mon', price: 4000, line_total: 12000 });",
+              "  pm.expect(o.subtotal).to.eql(12000);",
+              "});",
+              "pm.collectionVariables.set('o1', o.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - pA is 80 kg",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 80', () => pm.expect(pm.response.json().product.stock).to.eql(80));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller cancels the wholesale order",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/orders/{{o1}}/cancel",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"reason\": \"Truck late\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - pA is 200 kg",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 200', () => pm.expect(pm.response.json().product.stock).to.eql(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retail - 2 kg at 120 (no kind = retail)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/orders",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{buyerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"items\": [{\"product_id\": \"{{pA}}\", \"qty\": 2}], \"address\": {\"name\": \"Paikar\", \"phone\": \"01788888888\", \"district_id\": 1, \"details\": \"Arat 4, Bazar Road\"}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const o = pm.response.json().orders[0];",
+              "pm.test('201 retail order', () => {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(o.type).to.eql('retail');",
+              "  pm.expect(o.items[0]).to.include({ kind: 'retail', unit: 'kg', price: 120, line_total: 240 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stock - pA is 198 kg",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{pA}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('stock 198', () => pm.expect(pm.response.json().product.stock).to.eql(198));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

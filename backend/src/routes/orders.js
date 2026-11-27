@@ -2,6 +2,7 @@
 // One order per seller. Prices come from the database, never from the phone.
 // FR-19: buyer can cancel while the order is still pending.
 // FR-21: buyer reviews items after delivery.
+// FR-28: an item can be bought at the wholesale price (e.g. 5 mon, at least the minimum).
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
@@ -9,6 +10,7 @@ const { normalizePhone } = require('../services/phone');
 const { deliveryFee, money, findOrders, orderJson, changeStatus } = require('../services/orders');
 const { notifyOrder } = require('../services/notify');
 const { addReview } = require('../services/reviews');
+const { KG_PER_UNIT } = require('../services/products');
 
 const router = express.Router();
 
@@ -31,7 +33,8 @@ const fail = (status, error, extra = {}) => {
   throw new OrderError(status, { error, ...extra });
 };
 
-// Reads the cart: [{ product_id, qty }] -> Map(productId => qty)
+// Reads the cart: [{ product_id, qty, kind: 'retail' | 'wholesale' }]
+// -> Map(productId => { qty, kind })
 function readItems(items) {
   if (!Array.isArray(items) || items.length < 1 || items.length > MAX_ITEMS) fail(400, 'INVALID_ITEMS');
 
@@ -39,13 +42,31 @@ function readItems(items) {
   for (const item of items) {
     const id = Number(item?.product_id);
     const qty = Number(item?.qty);
+    const kind = item?.kind ?? 'retail';
     if (!Number.isInteger(id) || id < 1) fail(400, 'INVALID_ITEMS');
+    if (kind !== 'retail' && kind !== 'wholesale') fail(400, 'INVALID_ITEMS', { product_id: id });
     // more than 0, at most 2 decimals (e.g. 2.5 kg)
     if (!Number.isFinite(qty) || qty <= 0 || qty > MAX_QTY || money(qty) !== qty) fail(400, 'INVALID_QTY', { product_id: id });
     if (wanted.has(id)) fail(400, 'DUPLICATE_ITEM', { product_id: id });
-    wanted.set(id, qty);
+    wanted.set(id, { qty, kind });
   }
   return wanted;
+}
+
+// Works out one cart line from the locked product row:
+// unit, price per unit, and how much stock it takes (in the retail unit)
+function priceLine(product, { qty, kind }) {
+  if (kind === 'wholesale') {
+    if (product.wholesale_price === null) fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
+    const minQty = Number(product.min_wholesale_qty);
+    if (qty < minQty) fail(400, 'BELOW_MIN_QTY', { product_id: product.id, min_qty: minQty });
+    const kgPerUnit = KG_PER_UNIT[product.wholesale_unit];
+    if (!kgPerUnit || product.retail_unit !== 'kg') fail(409, 'WHOLESALE_NOT_AVAILABLE', { product_id: product.id });
+    return { kind, qty, unit: product.wholesale_unit, price: Number(product.wholesale_price), stockQty: money(qty * kgPerUnit) };
+  }
+
+  if (WHOLE_UNITS.includes(product.retail_unit) && !Number.isInteger(qty)) fail(400, 'INVALID_QTY', { product_id: product.id });
+  return { kind, qty, unit: product.retail_unit, price: Number(product.retail_price), stockQty: qty };
 }
 
 // Reads the delivery address; returns the clean values and the district name
@@ -75,7 +96,7 @@ async function readAddress(address) {
 }
 
 // Place the order.
-// Body: { items: [{ product_id, qty }], address: { name, phone, district_id, upazila, details }, payment_method: 'cod' }
+// Body: { items: [{ product_id, qty, kind }], address: { name, phone, district_id, upazila, details }, payment_method: 'cod' }
 router.post('/', async (req, res) => {
   const body = req.body || {};
   const conn = await db.getConnection();
@@ -91,6 +112,7 @@ router.post('/', async (req, res) => {
     await conn.beginTransaction();
     const [products] = await conn.query(
       `SELECT p.id, p.seller_id, p.title, p.retail_price, p.retail_unit, p.stock, p.status,
+              p.wholesale_price, p.wholesale_unit, p.min_wholesale_qty,
               s.user_id AS owner_id, su.suspended_at AS seller_suspended_at
        FROM products p JOIN sellers s ON s.id = p.seller_id JOIN users su ON su.id = s.user_id
        WHERE p.id IN (?) FOR UPDATE OF p`, // lock only the product rows
@@ -98,29 +120,31 @@ router.post('/', async (req, res) => {
     );
 
     // 3. Check each product and group the cart by seller
-    const bySeller = new Map(); // sellerId => [{ product, qty }]
-    for (const [id, qty] of wanted) {
+    const bySeller = new Map(); // sellerId => [{ product, line }]
+    for (const [id, item] of wanted) {
       const product = products.find((p) => p.id === id);
       if (!product || product.status !== 'active' || product.seller_suspended_at) {
         fail(409, 'PRODUCT_UNAVAILABLE', { product_id: id });
       }
       if (product.owner_id === req.user.id) fail(409, 'OWN_PRODUCT', { product_id: id });
-      if (WHOLE_UNITS.includes(product.retail_unit) && !Number.isInteger(qty)) fail(400, 'INVALID_QTY', { product_id: id });
-      if (Number(product.stock) < qty) fail(409, 'OUT_OF_STOCK', { product_id: id, available: Number(product.stock) });
+
+      const line = priceLine(product, item);
+      // "available" is in the retail unit (e.g. kg), like the product page shows
+      if (Number(product.stock) < line.stockQty) fail(409, 'OUT_OF_STOCK', { product_id: id, available: Number(product.stock) });
 
       if (!bySeller.has(product.seller_id)) bySeller.set(product.seller_id, []);
-      bySeller.get(product.seller_id).push({ product, qty });
+      bySeller.get(product.seller_id).push({ product, line });
     }
 
     // 4. Save one order per seller and take the items out of stock
     const fee = deliveryFee(district.name_en);
     const orderIds = [];
     for (const [sellerId, lines] of bySeller) {
-      const subtotal = money(lines.reduce((sum, l) => sum + money(Number(l.product.retail_price) * l.qty), 0));
+      const subtotal = money(lines.reduce((sum, l) => sum + money(l.line.price * l.line.qty), 0));
       const [ins] = await conn.query('INSERT INTO orders SET ?', [{
         buyer_id: req.user.id,
         seller_id: sellerId,
-        type: 'retail',
+        type: lines.some((l) => l.line.kind === 'wholesale') ? 'wholesale' : 'retail',
         subtotal,
         delivery_fee: fee,
         total: money(subtotal + fee),
@@ -128,16 +152,18 @@ router.post('/', async (req, res) => {
         ...address,
       }]);
 
-      for (const { product, qty } of lines) {
+      for (const { product, line } of lines) {
         await conn.query('INSERT INTO order_items SET ?', [{
           order_id: ins.insertId,
           product_id: product.id,
+          kind: line.kind,
           title: product.title,
-          qty,
-          unit: product.retail_unit,
-          price: product.retail_price,
+          qty: line.qty,
+          stock_qty: line.stockQty,
+          unit: line.unit,
+          price: line.price,
         }]);
-        await conn.query('UPDATE products SET stock = stock - ? WHERE id = ?', [qty, product.id]);
+        await conn.query('UPDATE products SET stock = stock - ? WHERE id = ?', [line.stockQty, product.id]);
       }
       orderIds.push(ins.insertId);
     }

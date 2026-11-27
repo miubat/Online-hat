@@ -10,6 +10,7 @@ We are building a mobile-first online marketplace where farmers and local produc
 | Purpose of this document | Explain what we are building, for whom, with which features, and in what order, so the founding team shares one plan |
 | Scope (Version 1) | Bangladesh only; web app (PWA) that works like an app on smartphones; Bangla-first |
 | Long-term vision | One place to find every district's famous produce; later an AI-powered agri platform usable in other countries (SaaS) |
+| Haat vision (Nov 2026) | Feel like a village haat online: every seller and buyer, retail and wholesale, in one place, and prices settled by bargaining (dordam). Simple enough that a village farmer is not afraid to use it |
 | Core idea in one line | Search "good gur" → see verified gur sellers from Natore/Jashore → compare → order, retail or 50 mon in bulk |
 
 ## 2. Problem and solution
@@ -53,7 +54,7 @@ Priority: P1 = Version 1 (MVP), P2 = Version 2, P3 = later.
 | FR-11 | Discovery | Buyer browses by district (e.g. Rajshahi → mango) and by category | P1 |
 | FR-12 | Discovery | Search by product name in Bangla and English ("gur", "গুড়") | P1 |
 | FR-13 | Discovery | Filter by district, price, retail/wholesale, verified, rating | P1 |
-| FR-14 | Discovery | Voice search in Bangla | P3 |
+| FR-14 | Discovery | Voice search in Bangla | P1 (moved up, Nov 2026) |
 | FR-15 | Ordering | Buyer adds to cart and places a retail order with delivery address | P1 |
 | FR-16 | Ordering | Payment by Cash on Delivery or bKash/Nagad | P1 (COD), P2 (online) |
 | FR-17 | Bulk / RFQ | Wholesale buyer posts a request (product, quantity, district, date); matching sellers send offers; buyer accepts one | P2 |
@@ -66,6 +67,10 @@ Priority: P1 = Version 1 (MVP), P2 = Version 2, P3 = later.
 | FR-24 | Admin | Admin dashboard: orders, sales, commission owed per seller | P2 |
 | FR-25 | Monetisation | Commission calculated per order; seller subscription plans; featured listings | P2 |
 | FR-26 | AI | Daily market price display and price suggestion for sellers | P3 |
+| FR-27 | Haat / Bargaining | Buyer offers a price (dordam); seller accepts, rejects or counters; at most 3 moves (buyer, seller, buyer); an agreed price is held for that buyer for 24 hours and goes straight to checkout. Works for retail and wholesale. On by default; seller can turn it off per product | P1 |
+| FR-28 | Haat / Wholesale | Buyer orders directly at the wholesale price (per mon or kg, at least the minimum quantity); stock is reduced in the retail unit (1 mon = 40 kg) | P1 |
+| FR-29 | Ease of use | "Listen" button reads the screen aloud in Bangla | P1 |
+| FR-30 | Ease of use | One-tap "Help" button calls the Kheto helpline | P1 |
 
 ## 5. Non-functional requirements
 The app must feel easy for a farmer with a basic smartphone and slow internet.
@@ -81,6 +86,7 @@ The app must feel easy for a farmer with a basic smartphone and slow internet.
 | NFR-07 | Availability | 99% uptime target; daily database backup |
 | NFR-08 | Scalability | Multi-currency, units (kg, mon, lb) and multi-tenant ready, so other countries can be added later |
 | NFR-09 | Quality | Automated API and UI tests in CI before each release |
+| NFR-10 | Farmer-friendly | A village farmer with little reading can use it without fear: one main action per screen, big buttons with icons, few words, quick-pick buttons instead of typing, Bangla voice (listen, speak to search), help by phone |
 
 ## 6. Key user flows
 Three flows carry the whole product; each must work end to end in Version 1 (RFQ in Version 2).
@@ -98,6 +104,12 @@ Three flows carry the whole product; each must work end to end in Version 1 (RFQ
 3. Adds to cart, gives address, chooses COD or bKash.
 4. Seller gets SMS, confirms, ships by courier and adds tracking number.
 5. Buyer receives, rates the seller; commission is recorded.
+
+**Flow D: Bargaining like a village haat (FR-27)**
+1. Buyer opens a product, picks retail or wholesale and the quantity, taps "Dordam" and offers a price (quick buttons: ৳50 less, ৳100 less).
+2. Seller gets an SMS and taps Agree, No, or "My price" with a counter price.
+3. Buyer can agree, say no, or make one last offer; the seller then agrees or says no.
+4. On agreement the buyer has 24 hours to order at that price; checkout works as usual (COD).
 
 **Flow C: Wholesale buyer bulk request (RFQ)**
 1. Buyer posts: "50 mon rice, Dinajpur preferred, needed by 15 Jan".

@@ -56,6 +56,8 @@ async function readFields(body, old) {
     }
     wholesaleUnit = text('wholesale_unit') || 'mon';
     if (!WHOLESALE_UNITS.includes(wholesaleUnit)) return { error: 'INVALID_WHOLESALE_UNIT' };
+    // mon and kg are weights, so the retail unit must be kg too (stock is counted in kg)
+    if (retailUnit !== 'kg') return { error: 'WHOLESALE_NEEDS_KG' };
 
     minQty = number('min_wholesale_qty');
     if (!isNum(minQty) || minQty <= 0 || minQty > MAX_AMOUNT) return { error: 'INVALID_MIN_WHOLESALE_QTY' };

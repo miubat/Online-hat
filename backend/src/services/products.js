@@ -4,7 +4,9 @@ const { ratingJson } = require('./reviews');
 
 const MAX_PHOTOS = 5;
 const RETAIL_UNITS = ['kg', 'piece', 'litre', 'dozen'];
-const WHOLESALE_UNITS = ['mon', 'kg']; // 1 mon = 40 kg
+// FR-28: how many kg one wholesale unit is (stock is kept in kg for wholesale products)
+const KG_PER_UNIT = { mon: 40, kg: 1 };
+const WHOLESALE_UNITS = Object.keys(KG_PER_UNIT);
 
 // DECIMAL comes from MySQL as a string; send numbers to the app
 const num = (v) => (v === null ? null : Number(v));
@@ -91,6 +93,6 @@ function productJson(p) {
 }
 
 module.exports = {
-  MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, PUBLIC_SQL, isPublic,
+  MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, KG_PER_UNIT, PUBLIC_SQL, isPublic,
   findProducts, countProducts, findProduct, productJson,
 };

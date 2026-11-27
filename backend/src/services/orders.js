@@ -31,7 +31,7 @@ async function findOrders(where, params) {
 
   const [items] = await db.query(
     // reviewed: FR-21, has the buyer rated this item yet
-    `SELECT i.order_id, i.product_id, i.title, i.qty, i.unit, i.price, r.id IS NOT NULL AS reviewed
+    `SELECT i.order_id, i.product_id, i.kind, i.title, i.qty, i.unit, i.price, r.id IS NOT NULL AS reviewed
      FROM order_items i LEFT JOIN reviews r ON r.order_id = i.order_id AND r.product_id = i.product_id
      WHERE i.order_id IN (?) ORDER BY i.id`,
     [rows.map((r) => r.id)]
@@ -48,6 +48,7 @@ function orderJson(o) {
     shop: { name: o.shop_name, slug: o.shop_slug },
     items: o.items.map((i) => ({
       product_id: i.product_id,
+      kind: i.kind, // retail or wholesale (FR-28)
       title: i.title,
       qty: num(i.qty),
       unit: i.unit,
@@ -121,9 +122,9 @@ async function changeStatus(orderId, owner, newStatus, extra = {}, allowedFrom =
 
     // Cancelled: put the items back in stock
     if (newStatus === 'cancelled') {
-      const [items] = await conn.query('SELECT product_id, qty FROM order_items WHERE order_id = ?', [order.id]);
+      const [items] = await conn.query('SELECT product_id, stock_qty FROM order_items WHERE order_id = ?', [order.id]);
       for (const item of items) {
-        await conn.query('UPDATE products SET stock = stock + ? WHERE id = ?', [item.qty, item.product_id]);
+        await conn.query('UPDATE products SET stock = stock + ? WHERE id = ?', [item.stock_qty, item.product_id]);
       }
     }
 
