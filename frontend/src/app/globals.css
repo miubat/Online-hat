@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Scan all our code for class names. Said outright because Tailwind's automatic
+   detection can miss files on Windows (e.g. dev server started from "d:\" vs "D:\"). */
+@source "../";
+
 /* Kheto theme: field green + gur brown. Big, simple, mobile first (NFR-01, NFR-03) */
 @theme {
   --color-brand: #15803d;

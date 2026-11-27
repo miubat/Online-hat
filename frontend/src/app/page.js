@@ -53,8 +53,8 @@ export default async function Home() {
   return (
     <div className="space-y-8">
       {/* Hero: two big doors, "I want to buy" and "I want to sell" */}
-      <section className="relative -mx-4 -mt-4 overflow-hidden bg-gradient-to-b from-brand-light via-green-50 to-page px-5 pt-7 pb-32 text-center sm:mx-0 sm:mt-0 sm:rounded-3xl">
-        <FieldArt className="absolute inset-x-0 bottom-0 h-32 w-full" />
+      {/* The fields picture sits below the words (not behind them), so text always stays readable */}
+      <section className="-mx-4 -mt-4 overflow-hidden bg-gradient-to-b from-brand-light via-green-50 to-page px-5 pt-7 text-center sm:mx-0 sm:mt-0 sm:rounded-3xl">
         <h1 className="relative text-3xl leading-tight font-bold text-brand-dark sm:text-4xl">{t("hero.title")}</h1>
         <p className="relative mx-auto mt-3 max-w-md text-lg text-stone-700">{t("hero.text")}</p>
         <div className="relative mx-auto mt-6 grid max-w-md grid-cols-2 gap-3">
@@ -70,6 +70,7 @@ export default async function Home() {
             {t("hero.stats", { products: formatNumber(newest.total, locale), districts: formatNumber(busyDistricts.length, locale) })}
           </p>
         )}
+        <FieldArt className="-mx-5 mt-4 block h-28 w-[calc(100%+2.5rem)] max-w-none" />
       </section>
 
       {/* Why people can trust it */}

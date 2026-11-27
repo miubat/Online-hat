@@ -1,7 +1,7 @@
 // Decoration: a rising sun over rolling green fields (same idea as the logo)
 export default function FieldArt({ className = "" }) {
   return (
-    <svg viewBox="0 0 400 140" preserveAspectRatio="none" className={className} aria-hidden="true">
+    <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" className={className} aria-hidden="true">
       <circle cx="300" cy="62" r="34" fill="#fbbf24" opacity="0.9" />
       <circle cx="300" cy="62" r="50" fill="#fbbf24" opacity="0.18" />
       <path d="M0 78 Q120 40 240 70 T400 60 V140 H0Z" fill="#86efac" />
