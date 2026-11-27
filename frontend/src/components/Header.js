@@ -1,10 +1,11 @@
 // Top bar, two rows (big and simple, NFR-10):
-//   logo · 🔊 listen · 📞 help · language
+//   ☰ menu (phone) · logo · 🔊 listen · 📞 help · language
 //   search box with 🎤 voice search
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import LanguageToggle from "./LanguageToggle";
 import LogoMark from "./Logo";
+import SideMenu from "./SideMenu";
 import ListenButton from "./ListenButton";
 import VoiceSearchButton from "./VoiceSearchButton";
 
@@ -23,8 +24,9 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 bg-brand text-white shadow">
-      <div className="mx-auto max-w-2xl space-y-2 px-4 py-2.5">
+      <div className="mx-auto max-w-2xl space-y-2 px-4 py-2.5 lg:max-w-6xl">
         <div className="flex items-center gap-2">
+          <SideMenu />
           <Link href="/" className="mr-auto flex items-center gap-2 text-2xl leading-none font-bold">
             <LogoMark size={36} />
             {t("app.name")}

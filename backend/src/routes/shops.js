@@ -7,14 +7,14 @@ const router = express.Router();
 
 router.get('/:slug', async (req, res) => {
   const shop = await findShop('slug', String(req.params.slug).toLowerCase());
-  if (!shop || shop.suspended) return res.status(404).json({ error: 'SHOP_NOT_FOUND' });
+  if (!shop) return res.status(404).json({ error: 'SHOP_NOT_FOUND' });
   res.json({ shop });
 });
 
 // FR-21: all reviews of a shop, newest first
 router.get('/:slug/reviews', async (req, res) => {
   const shop = await findShop('slug', String(req.params.slug).toLowerCase());
-  if (!shop || shop.suspended) return res.status(404).json({ error: 'SHOP_NOT_FOUND' });
+  if (!shop) return res.status(404).json({ error: 'SHOP_NOT_FOUND' });
   const reviews = await findReviews('r.seller_id = ?', [shop.id]);
   res.json({ rating: shop.rating, reviews });
 });

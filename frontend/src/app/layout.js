@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import Header from "@/components/Header";
 import BottomNav from "@/components/BottomNav";
+import MenuContent from "@/components/MenuContent";
 import "./globals.css";
 
 // Clear Bangla + English font
@@ -37,8 +38,14 @@ export default async function RootLayout({ children }) {
       <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>
           <Header />
-          {/* bottom padding leaves room for the bottom menu */}
-          <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">{children}</main>
+          <div className="mx-auto flex max-w-6xl">
+            {/* Wide screens: the menu stays open on the left (phones use ☰ instead) */}
+            <aside className="sticky top-28 hidden h-[calc(100dvh-7rem)] w-72 shrink-0 overflow-y-auto border-r border-stone-200 lg:block">
+              <MenuContent />
+            </aside>
+            {/* bottom padding leaves room for the bottom menu on phones */}
+            <main className="mx-auto w-full max-w-2xl min-w-0 px-4 pt-4 pb-28 lg:pb-10">{children}</main>
+          </div>
           <BottomNav />
         </NextIntlClientProvider>
       </body>

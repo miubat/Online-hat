@@ -46,7 +46,7 @@ export default function BottomNav() {
   const badge = { cart: items.length, dordam: current ? myTurn : 0 };
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-20 lg:hidden border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-2xl">
         {ITEMS.map((item) => (
           <li key={item.href} className="flex-1">

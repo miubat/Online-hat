@@ -550,5 +550,22 @@
     "sellerOnly": "Sellers can log in to send an offer",
     "notChosen": "The buyer took another offer",
     "banner": "📢 Buying wholesale? Say what you need and sellers will offer"
+  },
+  "menu": {
+    "open": "Open menu",
+    "close": "Close menu",
+    "title": "Menu",
+    "guest": "Welcome!",
+    "guestHint": "Log in to buy or sell",
+    "buy": "Shopping",
+    "allProducts": "All products",
+    "categories": "Categories",
+    "sell": "My shop",
+    "sellerPanel": "Shop panel",
+    "addProduct": "New product",
+    "myProducts": "My products",
+    "shopOrders": "Shop orders",
+    "verification": "Verification",
+    "more": "More"
   }
 }

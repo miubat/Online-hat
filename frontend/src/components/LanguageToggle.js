@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 
-export default function LanguageToggle({ label }) {
+export default function LanguageToggle({ label, className = "rounded-full border border-white/60 px-3 py-1.5 text-sm" }) {
   const router = useRouter();
   const locale = useLocale();
 
@@ -14,7 +14,7 @@ export default function LanguageToggle({ label }) {
   }
 
   return (
-    <button onClick={toggle} className="shrink-0 rounded-full border border-white/60 px-3 py-1.5 text-sm font-medium">
+    <button onClick={toggle} className={`shrink-0 font-medium ${className}`}>
       {label}
     </button>
   );
