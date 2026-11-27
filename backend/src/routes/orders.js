@@ -1,12 +1,14 @@
 // FR-15/16: buyer checks out the cart (kept on the phone) with Cash on Delivery.
 // One order per seller. Prices come from the database, never from the phone.
 // FR-19: buyer can cancel while the order is still pending.
+// FR-21: buyer reviews items after delivery.
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { normalizePhone } = require('../services/phone');
 const { deliveryFee, money, findOrders, orderJson, changeStatus } = require('../services/orders');
 const { notifyOrder } = require('../services/notify');
+const { addReview } = require('../services/reviews');
 
 const router = express.Router();
 
@@ -183,6 +185,23 @@ router.post('/:id/cancel', async (req, res) => {
     return res.status(status).json(body);
   }
   res.json(result);
+});
+
+// FR-21: rate one product of my delivered order. Body: { product_id, rating: 1-5, comment }
+router.post('/:id/reviews', async (req, res) => {
+  const body = req.body || {};
+  const rating = body.rating;
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return res.status(400).json({ error: 'INVALID_RATING' });
+
+  let comment = null;
+  if (body.comment !== undefined && body.comment !== null) {
+    comment = typeof body.comment === 'string' ? body.comment.trim() || null : '';
+    if (comment === '' || (comment && comment.length > 500)) return res.status(400).json({ error: 'INVALID_COMMENT' });
+  }
+
+  const result = await addReview(req.user.id, Number(req.params.id) || 0, Number(body.product_id) || 0, rating, comment);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.status(201).json({ review: result.review });
 });
 
 module.exports = router;

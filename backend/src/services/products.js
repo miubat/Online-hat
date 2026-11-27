@@ -1,5 +1,6 @@
 // FR-06/07: read products and turn DB rows into clean JSON
 const db = require('../db');
+const { ratingJson } = require('./reviews');
 
 const MAX_PHOTOS = 5;
 const RETAIL_UNITS = ['kg', 'piece', 'litre', 'dozen'];
@@ -20,6 +21,7 @@ const FROM = `FROM products p
 async function findProducts(where, params, { orderBy = 'p.id DESC', limit, offset = 0 } = {}) {
   let sql = `SELECT p.*, c.name_bn AS category_bn, c.name_en AS category_en,
                     s.shop_name, s.slug AS shop_slug, s.verified AS shop_verified,
+                    s.rating_avg AS shop_rating_avg, s.rating_count AS shop_rating_count,
                     d.name_bn AS district_bn, d.name_en AS district_en
              ${FROM} WHERE ${where} ORDER BY ${orderBy}`;
   if (limit) {
@@ -66,11 +68,13 @@ function productJson(p) {
       : { price: num(p.wholesale_price), unit: p.wholesale_unit, min_qty: num(p.min_wholesale_qty) },
     stock: num(p.stock),
     status: p.status,
+    rating: ratingJson(p.rating_avg, p.rating_count), // FR-21
     images: p.images,
     shop: {
       name: p.shop_name,
       slug: p.shop_slug,
       verified: Boolean(p.shop_verified),
+      rating: ratingJson(p.shop_rating_avg, p.shop_rating_count),
       district_bn: p.district_bn,
       district_en: p.district_en,
     },

@@ -1,10 +1,12 @@
 // Public product pages for buyers (active products only)
 //   FR-11: browse by district and category
 //   FR-12: search in Bangla and English
-//   FR-13: filter by price, retail/wholesale, verified shop
+//   FR-13: filter by price, retail/wholesale, verified shop, shop rating
+//   FR-21: product reviews
 const express = require('express');
 const { findProducts, countProducts, findProduct, productJson } = require('../services/products');
 const { searchSql } = require('../services/search');
+const { findReviews } = require('../services/reviews');
 
 const router = express.Router();
 
@@ -32,7 +34,7 @@ const WHOLE = /^\d{1,9}$/;
 const MONEY = /^\d{1,8}(\.\d{1,2})?$/;
 
 // GET /api/products?q=gur&district_id=35&category_id=1&type=wholesale
-//   &min_price=100&max_price=500&verified=true&shop=natore-gur&sort=price_asc&page=1&limit=20
+//   &min_price=100&max_price=500&verified=true&min_rating=4&shop=natore-gur&sort=price_asc&page=1&limit=20
 router.get('/', async (req, res) => {
   const where = ["p.status = 'active'"];
   const params = [];
@@ -77,6 +79,10 @@ router.get('/', async (req, res) => {
 
     if (param(q, 'verified', /^(true|false)$/) === 'true') add('s.verified = TRUE');
 
+    // Shop rating at least this (1 to 5, e.g. 4 or 4.5). Shops without reviews are left out.
+    const minRating = param(q, 'min_rating', /^[1-5](\.\d)?$/);
+    if (minRating) add('s.rating_avg >= ?', Number(minRating));
+
     sort = SORTS[param(q, 'sort', /^(newest|price_asc|price_desc)$/) || 'newest'];
     page = Number(param(q, 'page', WHOLE) || 1);
     limit = Number(param(q, 'limit', WHOLE) || 20);
@@ -101,6 +107,14 @@ router.get('/:id', async (req, res) => {
   const product = await findProduct(req.params.id);
   if (!product || product.status !== 'active') return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
   res.json({ product: productJson(product) });
+});
+
+// FR-21: reviews of one product, newest first
+router.get('/:id/reviews', async (req, res) => {
+  const product = await findProduct(req.params.id);
+  if (!product || product.status !== 'active') return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
+  const reviews = await findReviews('r.product_id = ?', [product.id]);
+  res.json({ rating: productJson(product).rating, reviews });
 });
 
 module.exports = router;

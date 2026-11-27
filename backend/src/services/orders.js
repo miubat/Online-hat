@@ -30,7 +30,10 @@ async function findOrders(where, params) {
   if (!rows.length) return [];
 
   const [items] = await db.query(
-    'SELECT order_id, product_id, title, qty, unit, price FROM order_items WHERE order_id IN (?) ORDER BY id',
+    // reviewed: FR-21, has the buyer rated this item yet
+    `SELECT i.order_id, i.product_id, i.title, i.qty, i.unit, i.price, r.id IS NOT NULL AS reviewed
+     FROM order_items i LEFT JOIN reviews r ON r.order_id = i.order_id AND r.product_id = i.product_id
+     WHERE i.order_id IN (?) ORDER BY i.id`,
     [rows.map((r) => r.id)]
   );
   return rows.map((r) => ({ ...r, items: items.filter((i) => i.order_id === r.id) }));
@@ -50,6 +53,7 @@ function orderJson(o) {
       unit: i.unit,
       price: num(i.price),
       line_total: money(num(i.price) * num(i.qty)),
+      reviewed: Boolean(i.reviewed),
     })),
     subtotal: num(o.subtotal),
     delivery_fee: num(o.delivery_fee),

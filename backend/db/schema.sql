@@ -146,3 +146,22 @@ CREATE TABLE IF NOT EXISTS order_items (
   FOREIGN KEY (order_id) REFERENCES orders(id),
   FOREIGN KEY (product_id) REFERENCES products(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-21: buyer rates each product of a delivered order (this also rates the seller)
+CREATE TABLE IF NOT EXISTS reviews (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  order_id   INT NOT NULL,
+  buyer_id   INT NOT NULL,
+  seller_id  INT NOT NULL,
+  product_id INT NOT NULL,
+  rating     TINYINT NOT NULL,                   -- 1 to 5
+  comment    VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY one_review_per_item (order_id, product_id),
+  INDEX idx_seller (seller_id),
+  INDEX idx_product (product_id),
+  FOREIGN KEY (order_id) REFERENCES orders(id),
+  FOREIGN KEY (buyer_id) REFERENCES users(id),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id),
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) DEFAULT CHARSET = utf8mb4;
