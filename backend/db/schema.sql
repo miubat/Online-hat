@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   phone      VARCHAR(15) NOT NULL UNIQUE,          -- e.g. 01712345678
   name       VARCHAR(100) NULL,
-  role       ENUM('buyer','seller','admin') NOT NULL DEFAULT 'buyer',
+  role       ENUM('buyer','seller','admin') NULL,   -- NULL until chosen (FR-03)
   language   ENUM('bn','en') NOT NULL DEFAULT 'bn', -- Bangla first
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET = utf8mb4;
@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS otp_codes (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_phone (phone)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-03: role stays NULL until the user picks buyer or seller
+-- (MODIFY is safe to run again; it updates databases made before FR-03)
+ALTER TABLE users MODIFY role ENUM('buyer','seller','admin') NULL DEFAULT NULL;

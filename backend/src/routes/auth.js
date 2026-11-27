@@ -1,4 +1,5 @@
 // FR-01: sign up / log in with phone + OTP (no password)
+// FR-03: pick a role (buyer or seller) after first login
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
@@ -10,6 +11,13 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 const isProd = process.env.NODE_ENV === 'production';
+
+// Login token; it carries the role, so make a new one when the role changes
+function signToken(user) {
+  return jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  });
+}
 
 // Rejects bad phone numbers and saves the clean one on req.phone
 function validPhone(req, res, next) {
@@ -56,11 +64,7 @@ router.post('/otp/verify', validPhone, async (req, res) => {
     user = rows[0];
   }
 
-  const token = jwt.sign({ sub: user.id, role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '30d',
-  });
-
-  res.json({ token, user, isNewUser });
+  res.json({ token: signToken(user), user, isNewUser });
 });
 
 // Who am I? (checks the token works)
@@ -68,6 +72,40 @@ router.get('/me', requireAuth, async (req, res) => {
   const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [req.user.id]);
   if (!rows[0]) return res.status(404).json({ error: 'USER_NOT_FOUND' });
   res.json({ user: rows[0] });
+});
+
+// FR-03: choose a role. Allowed moves:
+//   none -> buyer or seller,  buyer -> seller (a seller can also buy)
+// A seller cannot go back to buyer, and admin is never self-chosen.
+router.put('/role', requireAuth, async (req, res) => {
+  const { role, name } = req.body || {};
+  if (role !== 'buyer' && role !== 'seller') {
+    return res.status(400).json({ error: 'INVALID_ROLE' });
+  }
+
+  // Name is optional; if sent it must be 1-100 characters
+  const cleanName = typeof name === 'string' ? name.trim() : undefined;
+  if (name !== undefined && (!cleanName || cleanName.length > 100)) {
+    return res.status(400).json({ error: 'INVALID_NAME' });
+  }
+
+  const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [req.user.id]);
+  const user = rows[0];
+  if (!user) return res.status(404).json({ error: 'USER_NOT_FOUND' });
+
+  if (user.role === 'admin') return res.status(403).json({ error: 'ADMIN_ROLE_LOCKED' });
+  if (user.role === 'seller' && role === 'buyer') {
+    return res.status(409).json({ error: 'CANNOT_DOWNGRADE' });
+  }
+
+  await db.query('UPDATE users SET role = ?, name = COALESCE(?, name) WHERE id = ?', [
+    role,
+    cleanName ?? null,
+    user.id,
+  ]);
+  const [updated] = await db.query('SELECT * FROM users WHERE id = ?', [user.id]);
+
+  res.json({ token: signToken(updated[0]), user: updated[0] });
 });
 
 module.exports = router;
