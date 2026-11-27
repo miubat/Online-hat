@@ -67,3 +67,42 @@ CREATE TABLE IF NOT EXISTS nid_verifications (
   FOREIGN KEY (seller_id) REFERENCES sellers(id),
   FOREIGN KEY (reviewed_by) REFERENCES users(id)
 ) DEFAULT CHARSET = utf8mb4;
+
+-- FR-06: product categories, two levels (e.g. Sweeteners -> Gur)
+CREATE TABLE IF NOT EXISTS categories (
+  id        INT AUTO_INCREMENT PRIMARY KEY,
+  name_bn   VARCHAR(50) NOT NULL,
+  name_en   VARCHAR(50) NOT NULL UNIQUE,
+  parent_id INT NULL,                            -- NULL = top level
+  FOREIGN KEY (parent_id) REFERENCES categories(id)
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-06/07: a product with retail price and optional wholesale price
+CREATE TABLE IF NOT EXISTS products (
+  id                INT AUTO_INCREMENT PRIMARY KEY,
+  seller_id         INT NOT NULL,
+  category_id       INT NOT NULL,
+  title             VARCHAR(150) NOT NULL,
+  description       VARCHAR(2000) NULL,
+  retail_price      DECIMAL(10,2) NOT NULL,      -- taka per retail_unit
+  retail_unit       VARCHAR(10) NOT NULL,        -- kg, piece, litre, dozen
+  wholesale_price   DECIMAL(10,2) NULL,          -- taka per wholesale_unit (NULL = retail only)
+  wholesale_unit    VARCHAR(10) NULL,            -- mon, kg
+  min_wholesale_qty DECIMAL(10,2) NULL,          -- in wholesale_unit
+  stock             DECIMAL(10,2) NOT NULL,      -- in retail_unit
+  status            ENUM('active','hidden') NOT NULL DEFAULT 'active',
+  created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_status (status),
+  FOREIGN KEY (seller_id) REFERENCES sellers(id),
+  FOREIGN KEY (category_id) REFERENCES categories(id)
+) DEFAULT CHARSET = utf8mb4;
+
+-- FR-06: product photos (1 to 5 per product); the first one is the cover
+CREATE TABLE IF NOT EXISTS product_images (
+  id         INT AUTO_INCREMENT PRIMARY KEY,
+  product_id INT NOT NULL,
+  url        VARCHAR(255) NOT NULL,              -- e.g. /uploads/products/abc.jpg
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (product_id) REFERENCES products(id)
+) DEFAULT CHARSET = utf8mb4;

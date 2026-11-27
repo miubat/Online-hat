@@ -1,0 +1,72 @@
+// FR-06/07: read products and turn DB rows into clean JSON
+const db = require('../db');
+
+const MAX_PHOTOS = 5;
+const RETAIL_UNITS = ['kg', 'piece', 'litre', 'dozen'];
+const WHOLESALE_UNITS = ['mon', 'kg']; // 1 mon = 40 kg
+
+// DECIMAL comes from MySQL as a string; send numbers to the app
+const num = (v) => (v === null ? null : Number(v));
+
+// Products matching a WHERE clause, newest first, each with photos, category and shop.
+// e.g. findProducts('p.seller_id = ?', [5])
+async function findProducts(where, params) {
+  const [rows] = await db.query(
+    `SELECT p.*, c.name_bn AS category_bn, c.name_en AS category_en,
+            s.shop_name, s.slug AS shop_slug, s.verified AS shop_verified,
+            d.name_bn AS district_bn, d.name_en AS district_en
+     FROM products p
+     JOIN categories c ON c.id = p.category_id
+     JOIN sellers s ON s.id = p.seller_id
+     JOIN districts d ON d.id = s.district_id
+     WHERE ${where}
+     ORDER BY p.id DESC`,
+    params
+  );
+  if (!rows.length) return [];
+
+  // All photos in one query, then give each product its own
+  const [images] = await db.query(
+    'SELECT id, product_id, url FROM product_images WHERE product_id IN (?) ORDER BY id',
+    [rows.map((r) => r.id)]
+  );
+  return rows.map((r) => ({
+    ...r,
+    images: images.filter((i) => i.product_id === r.id).map(({ id, url }) => ({ id, url })),
+  }));
+}
+
+// One product, or null
+async function findProduct(id) {
+  const [product] = await findProducts('p.id = ?', [Number(id) || 0]);
+  return product || null;
+}
+
+// Clean JSON shape for the app
+function productJson(p) {
+  return {
+    id: p.id,
+    title: p.title,
+    description: p.description,
+    category: { id: p.category_id, name_bn: p.category_bn, name_en: p.category_en },
+    retail: { price: num(p.retail_price), unit: p.retail_unit },
+    // null means "retail only"
+    wholesale: p.wholesale_price === null
+      ? null
+      : { price: num(p.wholesale_price), unit: p.wholesale_unit, min_qty: num(p.min_wholesale_qty) },
+    stock: num(p.stock),
+    status: p.status,
+    images: p.images,
+    shop: {
+      name: p.shop_name,
+      slug: p.shop_slug,
+      verified: Boolean(p.shop_verified),
+      district_bn: p.district_bn,
+      district_en: p.district_en,
+    },
+    created_at: p.created_at,
+    updated_at: p.updated_at,
+  };
+}
+
+module.exports = { MAX_PHOTOS, RETAIL_UNITS, WHOLESALE_UNITS, findProducts, findProduct, productJson };

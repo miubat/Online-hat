@@ -17,6 +17,9 @@ const SLUG_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/; // e.g. natore-gur-2
 // Every route here is for logged-in sellers only
 router.use(requireAuth, requireRole('seller'));
 
+// FR-06/07: /api/seller/products
+router.use('/products', require('./sellerProducts'));
+
 // Trim text; '' becomes null. Returns undefined if the field was not sent.
 function text(value) {
   if (value === undefined) return undefined;

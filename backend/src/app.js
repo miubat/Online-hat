@@ -4,6 +4,8 @@ const multer = require('multer');
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
 const districtRoutes = require('./routes/districts');
+const categoryRoutes = require('./routes/categories');
+const productRoutes = require('./routes/products');
 const sellerRoutes = require('./routes/seller');
 const shopRoutes = require('./routes/shops');
 const { UPLOAD_ROOT } = require('./services/upload');
@@ -20,6 +22,8 @@ app.use(
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/districts', districtRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/products', productRoutes);
 app.use('/api/seller', sellerRoutes);
 app.use('/api/shops', shopRoutes);
 app.use('/api/admin', adminRoutes);
@@ -32,7 +36,8 @@ app.use((err, req, res, next) => {
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'BAD_JSON' });
   if (err.code === 'INVALID_FILE_TYPE') return res.status(400).json({ error: 'INVALID_FILE_TYPE' });
   if (err instanceof multer.MulterError) {
-    const error = err.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'BAD_UPLOAD';
+    const codes = { LIMIT_FILE_SIZE: 'FILE_TOO_LARGE', LIMIT_FILE_COUNT: 'TOO_MANY_PHOTOS' };
+    const error = codes[err.code] || 'BAD_UPLOAD';
     return res.status(400).json({ error });
   }
   console.error(err);
