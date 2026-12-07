@@ -1,0 +1,717 @@
+{
+  "info": {
+    "name": "Kheto FR-04 Seller type (retail / wholesale / both)",
+    "description": "A shop sells retail only, wholesale only, or both. Products must fit the type. Run: npm test",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Random BD phone number for each run, so old data never clashes",
+          "if (!pm.collectionVariables.get('phoneSeller')) {",
+          "  pm.collectionVariables.set('phoneSeller', '013' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Setup seller - request OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/request",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerCode', pm.response.json().devCode);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - verify OTP",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/otp/verify",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"phone\": \"{{phoneSeller}}\", \"code\": \"{{sellerCode}}\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Setup seller - choose seller",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/auth/role",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"role\": \"seller\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.sendRequest(pm.variables.get('baseUrl') + '/api/categories', (e, res) => {",
+              "  const sweet = res.json().categories.find((c) => c.name_en === 'Sweeteners');",
+              "  pm.collectionVariables.set('gurId', sweet.children.find((c) => c.name_en === 'Gur').id);",
+              "});"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 seller', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shop - unknown type is refused",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\":\"Type Test Shop\",\"district_id\":1,\"sell_type\":\"bulk\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 INVALID_SELL_TYPE', () => pm.response.to.have.status(400));",
+              "pm.test('error INVALID_SELL_TYPE', () => pm.expect(pm.response.json().error).to.eql('INVALID_SELL_TYPE'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Shop - open as retail only",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shop_name\":\"Type Test Shop\",\"district_id\":1,\"sell_type\":\"retail\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.test('type is retail', () => pm.expect(pm.response.json().shop.sell_type).to.eql('retail'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retail shop - wholesale price not allowed",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Type Test Wholesale Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "7000",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_unit",
+              "value": "mon",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 WHOLESALE_NOT_ALLOWED', () => pm.response.to.have.status(400));",
+              "pm.test('error WHOLESALE_NOT_ALLOWED', () => pm.expect(pm.response.json().error).to.eql('WHOLESALE_NOT_ALLOWED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retail shop - retail product is fine",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Type Test Retail Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pRetail', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switch to wholesale - blocked, a product has no wholesale price",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sell_type\":\"wholesale\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 HAS_RETAIL_ONLY_PRODUCTS', () => pm.response.to.have.status(409));",
+              "pm.test('error HAS_RETAIL_ONLY_PRODUCTS', () => pm.expect(pm.response.json().error).to.eql('HAS_RETAIL_ONLY_PRODUCTS'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switch to both - fine",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sell_type\":\"both\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('type is both', () => pm.expect(pm.response.json().shop.sell_type).to.eql('both'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Both - wholesale product is fine",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Type Test Wholesale Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_price",
+              "value": "7000",
+              "type": "text"
+            },
+            {
+              "key": "wholesale_unit",
+              "value": "mon",
+              "type": "text"
+            },
+            {
+              "key": "min_wholesale_qty",
+              "value": "2",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('pWholesale', pm.response.json().product.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switch to retail - blocked, a product has a wholesale price",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sell_type\":\"retail\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409 HAS_WHOLESALE_PRODUCTS', () => pm.response.to.have.status(409));",
+              "pm.test('error HAS_WHOLESALE_PRODUCTS', () => pm.expect(pm.response.json().error).to.eql('HAS_WHOLESALE_PRODUCTS'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Both - give the retail product a wholesale price too",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/products/{{pRetail}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"wholesale_price\":7200,\"wholesale_unit\":\"mon\",\"min_wholesale_qty\":1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Switch to wholesale - fine now",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sell_type\":\"wholesale\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('type is wholesale', () => pm.expect(pm.response.json().shop.sell_type).to.eql('wholesale'));",
+              "pm.test('other shop fields kept', () => pm.expect(pm.response.json().shop.shop_name).to.eql('Type Test Shop'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale shop - product without wholesale price refused",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/seller/products",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "title",
+              "value": "Type Test Retail Gur",
+              "type": "text"
+            },
+            {
+              "key": "category_id",
+              "value": "{{gurId}}",
+              "type": "text"
+            },
+            {
+              "key": "retail_price",
+              "value": "200",
+              "type": "text"
+            },
+            {
+              "key": "retail_unit",
+              "value": "kg",
+              "type": "text"
+            },
+            {
+              "key": "stock",
+              "value": "500",
+              "type": "text"
+            },
+            {
+              "key": "photos",
+              "type": "file",
+              "src": "files/shop.png"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 WHOLESALE_PRICE_REQUIRED', () => pm.response.to.have.status(400));",
+              "pm.test('error WHOLESALE_PRICE_REQUIRED', () => pm.expect(pm.response.json().error).to.eql('WHOLESALE_PRICE_REQUIRED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale shop - removing the wholesale price refused",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/products/{{pWholesale}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"wholesale_price\":\"\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400 WHOLESALE_PRICE_REQUIRED', () => pm.response.to.have.status(400));",
+              "pm.test('error WHOLESALE_PRICE_REQUIRED', () => pm.expect(pm.response.json().error).to.eql('WHOLESALE_PRICE_REQUIRED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wholesale shop - other edits still work",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/seller/products/{{pWholesale}}",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"stock\":800}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My shop - shows the type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/seller/shop",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{sellerToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('type is wholesale', () => pm.expect(pm.response.json().shop.sell_type).to.eql('wholesale'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

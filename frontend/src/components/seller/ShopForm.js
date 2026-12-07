@@ -1,5 +1,5 @@
 "use client";
-// Create or edit my shop (FR-04): name, district, upazila, story, photo, shop link
+// Create or edit my shop (FR-04): name, how I sell (retail / wholesale / both), district, upazila, story, photo, shop link
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { api } from "@/lib/api";
@@ -8,6 +8,8 @@ import { useErrorText } from "@/lib/errors";
 import { shrinkPhoto } from "@/lib/image";
 import { localName } from "@/lib/format";
 import { field, primaryButton, ErrorText } from "./ui";
+
+const SELL_TYPES = ["retail", "wholesale", "both"];
 
 export default function ShopForm({ shop, onSaved }) {
   const t = useTranslations("seller.shop");
@@ -21,6 +23,7 @@ export default function ShopForm({ shop, onSaved }) {
     upazila: shop?.upazila || "",
     bio: shop?.bio || "",
     slug: shop?.slug || "",
+    sell_type: shop?.sell_type || "", // must be picked when opening the shop
   });
   const [photo, setPhoto] = useState(null); // new photo file, if picked
   const [districts, setDistricts] = useState([]);
@@ -72,6 +75,26 @@ export default function ShopForm({ shop, onSaved }) {
         {t("name")}
         <input required maxLength={100} value={values.shop_name} onChange={update("shop_name")} placeholder={t("namePlaceholder")} className={field} />
       </label>
+
+      {/* How I sell: three big cards, easy to tap */}
+      <fieldset>
+        <legend>{t("sellType")}</legend>
+        <div className="mt-1 grid gap-2 sm:grid-cols-3">
+          {SELL_TYPES.map((type) => (
+            <label
+              key={type}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 ${values.sell_type === type ? "border-brand bg-brand-light" : "border-stone-200 bg-white"}`}
+            >
+              <input type="radio" name="sell_type" value={type} required checked={values.sell_type === type} onChange={update("sell_type")} className="mt-1 h-5 w-5 accent-brand" />
+              <span>
+                <span className="block font-bold">{t(`sellTypes.${type}.title`)}</span>
+                <span className="text-sm text-stone-600">{t(`sellTypes.${type}.hint`)}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <label className="block">
         {t("district")}
         <select aria-label={t("district")} required value={values.district_id} onChange={update("district_id")} className={field}>

@@ -13,8 +13,10 @@ const nidUpload = privateImageUpload('nid'); // private: only admin can see
 // Shop links that would clash with app pages (keep in sync with frontend/src/app folders)
 const RESERVED_SLUGS = [
   'admin', 'api', 'shop', 'shops', 'seller', 'login', 'search', 'cart', 'uploads',
-  'account', 'checkout', 'orders', 'products', 'manifest', 'dordam', 'requests',
+  'account', 'checkout', 'orders', 'products', 'manifest', 'dordam', 'requests', 'districts',
 ];
+// Seller type, chosen when opening the shop
+const SELL_TYPES = ['retail', 'wholesale', 'both'];
 const SLUG_RULE = /^[a-z0-9]+(-[a-z0-9]+)*$/; // e.g. natore-gur-2
 
 // Every route here is for logged-in sellers only
@@ -42,6 +44,17 @@ function slugFrom(name) {
 async function slugTaken(slug, userId) {
   const [rows] = await db.query('SELECT id FROM sellers WHERE slug = ? AND user_id <> ?', [slug, userId]);
   return rows.length > 0;
+}
+
+// Error code if the shop has products that do not fit the new type, else null.
+//   retail    -> no product may have a wholesale price
+//   wholesale -> every product needs a wholesale price
+async function productsAgainstType(sellerId, sellType) {
+  if (sellType === 'both') return null;
+  const where = sellType === 'retail' ? 'wholesale_price IS NOT NULL' : 'wholesale_price IS NULL';
+  const [[{ n }]] = await db.query(`SELECT COUNT(*) AS n FROM products WHERE seller_id = ? AND ${where}`, [sellerId]);
+  if (!n) return null;
+  return sellType === 'retail' ? 'HAS_WHOLESALE_PRODUCTS' : 'HAS_RETAIL_ONLY_PRODUCTS';
 }
 
 // My shop
@@ -73,11 +86,19 @@ router.put('/shop', photoUpload.single('photo'), async (req, res) => {
   const upazila = pick('upazila');
   const bio = pick('bio');
   const districtId = body.district_id !== undefined ? Number(body.district_id) : old?.district_id;
+  const sellType = pick('sell_type') || 'both';
 
   // Check the fields
   if (!shopName || shopName.length > 100) return fail(400, 'INVALID_SHOP_NAME');
   if (upazila && upazila.length > 50) return fail(400, 'INVALID_UPAZILA');
   if (bio && bio.length > 500) return fail(400, 'INVALID_BIO');
+  if (!SELL_TYPES.includes(sellType)) return fail(400, 'INVALID_SELL_TYPE');
+
+  // Changing type must not leave products that break the new type
+  if (old && sellType !== old.sell_type) {
+    const clash = await productsAgainstType(old.id, sellType);
+    if (clash) return fail(409, clash);
+  }
 
   const [district] = await db.query('SELECT id FROM districts WHERE id = ?', [districtId || 0]);
   if (!district[0]) return fail(400, 'INVALID_DISTRICT');
@@ -94,17 +115,17 @@ router.put('/shop', photoUpload.single('photo'), async (req, res) => {
   }
 
   const photo = newPhoto || old?.photo || null;
-  const values = [shopName, slug, districtId, upazila, bio, photo];
+  const values = [shopName, slug, sellType, districtId, upazila, bio, photo];
 
   try {
     if (old) {
       await db.query(
-        'UPDATE sellers SET shop_name=?, slug=?, district_id=?, upazila=?, bio=?, photo=? WHERE user_id=?',
+        'UPDATE sellers SET shop_name=?, slug=?, sell_type=?, district_id=?, upazila=?, bio=?, photo=? WHERE user_id=?',
         [...values, userId]
       );
     } else {
       await db.query(
-        'INSERT INTO sellers (shop_name, slug, district_id, upazila, bio, photo, user_id) VALUES (?,?,?,?,?,?,?)',
+        'INSERT INTO sellers (shop_name, slug, sell_type, district_id, upazila, bio, photo, user_id) VALUES (?,?,?,?,?,?,?,?)',
         [...values, userId]
       );
     }

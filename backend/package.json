@@ -9,7 +9,8 @@
     "dev": "node --watch src/server.js",
     "db:init": "node db/init.js",
     "make-admin": "node scripts/make-admin.js",
-    "test": "node tests/run-all.js"
+    "test": "node tests/run-all.js",
+    "demo-photos": "node scripts/demo-photos.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

@@ -30,3 +30,8 @@ INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Turmeric','�
 INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Chili','মরিচ', id FROM categories WHERE name_en = 'Spices';
 INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Mustard Oil','সরিষার তেল', id FROM categories WHERE name_en = 'Oils';
 INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Ghee','ঘি', id FROM categories WHERE name_en = 'Dairy';
+INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Coconut Oil','নারিকেল তেল', id FROM categories WHERE name_en = 'Oils';
+INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Doi','দই', id FROM categories WHERE name_en = 'Dairy';
+INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Loitta Shutki','লইট্টা শুঁটকি', id FROM categories WHERE name_en = 'Dried Fish';
+INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Shrimp Shutki','চিংড়ি শুঁটকি', id FROM categories WHERE name_en = 'Dried Fish';
+INSERT IGNORE INTO categories (name_en, name_bn, parent_id) SELECT 'Churi Shutki','ছুরি শুঁটকি', id FROM categories WHERE name_en = 'Dried Fish';

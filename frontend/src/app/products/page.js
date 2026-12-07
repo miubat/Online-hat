@@ -5,6 +5,8 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { api } from "@/lib/api";
 import { localName } from "@/lib/format";
 import ProductGrid from "@/components/ProductGrid";
+import DistrictPicker from "@/components/DistrictPicker";
+import CategoryHeader, { findCategory } from "@/components/CategoryHeader";
 
 // Query keys we pass on to the API
 const KEYS = ["q", "district_id", "category_id", "min_price", "max_price", "type", "verified", "min_rating", "sort", "page"];
@@ -43,11 +45,18 @@ export default async function ProductsPage({ searchParams }) {
     return `/products?${q}`;
   };
   const hasFilters = KEYS.some((k) => k !== "q" && k !== "page" && query.get(k));
+  // Open the filter box only for real filters; a category alone is shown on top, so products stay in view
+  const openFilters = KEYS.some((k) => !["q", "page", "category_id"].includes(k) && query.get(k));
   const field = "mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5";
   const sortedDistricts = [...districts].sort((a, b) => localName(a, locale).localeCompare(localName(b, locale), locale));
 
+  // Mango chosen -> { top: Fruits, chosen: Mango }
+  const category = findCategory(categories, query.get("category_id"));
+
   return (
     <div className="space-y-4">
+      {category && <CategoryHeader top={category.top} chosen={category.chosen} query={query.toString()} locale={locale} t={t} />}
+
       <form action="/products" className="space-y-3">
         <input
           type="search"
@@ -57,19 +66,12 @@ export default async function ProductsPage({ searchParams }) {
           className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg"
         />
 
-        <details open={Boolean(hasFilters)} className="rounded-xl bg-white p-3 shadow-sm">
+        <details open={openFilters} className="rounded-xl bg-white p-3 shadow-sm">
           <summary className="cursor-pointer font-semibold">{t("search.filters")}</summary>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <label className="col-span-2 sm:col-span-1">
               {t("search.district")}
-              <select aria-label={t("search.district")} name="district_id" defaultValue={query.get("district_id") || ""} className={field}>
-                <option value="">{t("search.any")}</option>
-                {sortedDistricts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {localName(d, locale)}
-                  </option>
-                ))}
-              </select>
+              <DistrictPicker districts={sortedDistricts} defaultId={query.get("district_id") || ""} className={field} />
             </label>
             <label className="col-span-2 sm:col-span-1">
               {t("search.category")}
@@ -136,7 +138,15 @@ export default async function ProductsPage({ searchParams }) {
       {result.products.length ? (
         <ProductGrid products={result.products} />
       ) : (
-        <p className="py-8 text-center text-stone-500">{t("search.noResults")}</p>
+        <div className="py-8 text-center">
+          {/* A category with nothing yet: say so, and let the buyer ask sellers for it */}
+          <p className="text-stone-500">{category ? t("search.emptyCategory") : t("search.noResults")}</p>
+          {category && (
+            <Link href="/requests/new" className="mt-4 inline-block rounded-xl bg-gur px-5 py-3 font-semibold text-white">
+              📢 {t("districts.askRequest")}
+            </Link>
+          )}
+        </div>
       )}
 
       <div className="flex justify-between">

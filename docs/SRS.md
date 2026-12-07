@@ -43,8 +43,8 @@ Priority: P1 = Version 1 (MVP), P2 = Version 2, P3 = later.
 |---|---|---|---|
 | FR-01 | Account | Users sign up and log in with phone number + OTP, no password | P1 |
 | FR-02 | Account | Users can log in with Facebook | P2 |
-| FR-03 | Account | A user chooses a role at signup: buyer or seller (a seller can also buy) | P1 |
-| FR-04 | Seller profile | Seller sets shop name, district, upazila, photo, short story and gets a shop link (site.com/shop-name) | P1 |
+| FR-03 | Account | A user chooses a role at signup: buyer or seller (a seller can also buy). Each role (buyer, retail seller, wholesale seller, admin) has its own page; after login everyone lands on the home page (Dec 2026) | P1 |
+| FR-04 | Seller profile | Seller sets shop name, how they sell (retail only, wholesale only, or both), district, upazila, photo, short story and gets a shop link (site.com/shop-name). Retail-only shops cannot set wholesale prices; wholesale-only shops must; the type can change only if all products fit the new type | P1 |
 | FR-05 | Verification | Seller submits NID and phone; admin approves and the shop shows a "Verified" badge | P1 |
 | FR-06 | Listing | Seller adds a product in 3 steps: photo → name and category → price and stock | P1 |
 | FR-07 | Listing | Each product has a retail price (per kg/piece) and an optional wholesale price (per mon, minimum quantity) | P1 |
@@ -138,7 +138,7 @@ Ten tables cover Version 1 and the RFQ module; all live in one MySQL database.
 | Table | Key fields | Notes |
 |---|---|---|
 | users | id, phone, name, role (buyer/seller/admin), language, created_at | One account can buy and sell |
-| sellers | id, user_id, shop_name, slug, district_id, upazila, bio, photo, verified (yes/no), nid_file | slug = shop link |
+| sellers | id, user_id, shop_name, slug, sell_type (retail/wholesale/both), district_id, upazila, bio, photo, verified (yes/no), nid_file | slug = shop link |
 | districts | id, name_bn, name_en, division, famous_products | Seeds the district browse |
 | categories | id, name_bn, name_en, parent_id | e.g. Sweeteners → Gur |
 | products | id, seller_id, category_id, title, description, images, retail_price, retail_unit, wholesale_price, wholesale_unit, min_wholesale_qty, stock, season, status | Dual pricing in one row |

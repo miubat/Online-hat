@@ -55,8 +55,24 @@ function SellerHome() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{shop.shop_name}</h1>
+      <div>
+        <h1 className="text-2xl font-bold">{shop.shop_name}</h1>
+        {/* Retail / wholesale / both: tap to change in the shop settings */}
+        <Link href="/seller/shop" className="mt-1 inline-block rounded-full bg-brand-light px-3 py-1 text-sm font-semibold text-brand-dark">
+          {t(`typeBadge.${shop.sell_type}`)}
+        </Link>
+      </div>
       <ShopLink slug={shop.slug} />
+
+      {/* Wholesale sellers: big buyers' requests come first */}
+      {shop.sell_type !== "retail" && (
+        <Link href="/requests" className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-gur to-amber-600 p-4 text-lg font-bold text-white">
+          <span className="text-3xl" aria-hidden="true">
+            📢
+          </span>
+          {t("wholesaleBoard")} →
+        </Link>
+      )}
       <VerifyStatus shop={shop} verification={verification} />
 
       {newOrders > 0 && (

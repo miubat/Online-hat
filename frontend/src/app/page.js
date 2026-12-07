@@ -8,6 +8,7 @@ import { categoryLook } from "@/lib/categoryLook";
 import ProductGrid from "@/components/ProductGrid";
 import FieldArt from "@/components/FieldArt";
 import SellerPitch from "@/components/SellerPitch";
+import DistrictTile from "@/components/DistrictTile";
 
 // Section heading with an optional "See all" link
 function Section({ title, more, moreLabel, children }) {
@@ -118,18 +119,18 @@ export default async function Home() {
       {/* Invitation for farmers and makers */}
       <SellerPitch />
 
-      {busyDistricts.length > 0 && (
-        <Section title={t("home.districts")}>
+      {/* FR-11: busiest districts here; "All districts" opens all 64 */}
+      <Section title={t("home.districts")} more="/districts" moreLabel={t("districts.allDistricts")}>
+        {busyDistricts.length > 0 ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {busyDistricts.map((d) => (
-              <Link key={d.id} href={`/products?district_id=${d.id}`} className="rounded-2xl bg-white p-3 shadow-sm active:scale-[0.98]">
-                <span className="font-bold">📍 {localName(d, locale)}</span>
-                <span className="block text-sm text-stone-500">{d.famous_products || t("search.results", { count: d.product_count })}</span>
-              </Link>
+              <DistrictTile key={d.id} d={d} locale={locale} t={t} />
             ))}
           </div>
-        </Section>
-      )}
+        ) : (
+          <p className="text-stone-500">{t("districts.hint")}</p>
+        )}
+      </Section>
 
       <Section title={t("home.newest")} more="/products" moreLabel={t("common.seeAll")}>
         {newest.products.length ? <ProductGrid products={newest.products} /> : <p className="text-stone-500">{t("home.empty")}</p>}

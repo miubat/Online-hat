@@ -15,8 +15,9 @@ const isNum = (n) => typeof n === 'number' && Number.isFinite(n);
 
 // Reads and checks the product fields.
 // On update, fields that are not sent keep their old value (old = DB row).
+// sellType: the shop type (retail / wholesale / both) decides if a wholesale price is allowed or needed.
 // Returns { error } or { values }.
-async function readFields(body, old) {
+async function readFields(body, old, sellType) {
   const has = (f) => body[f] !== undefined;
   const text = (f) => (has(f) ? String(body[f] ?? '').trim() || null : old?.[f] ?? null);
   // '' or null -> null, otherwise a number (NaN if not a number)
@@ -63,6 +64,10 @@ async function readFields(body, old) {
     if (!isNum(minQty) || minQty <= 0 || minQty > MAX_AMOUNT) return { error: 'INVALID_MIN_WHOLESALE_QTY' };
   }
 
+  // Shop type rules
+  if (sellType === 'retail' && wholesalePrice !== null) return { error: 'WHOLESALE_NOT_ALLOWED' };
+  if (sellType === 'wholesale' && wholesalePrice === null) return { error: 'WHOLESALE_PRICE_REQUIRED' };
+
   // Seller can hide a product (e.g. out of season)
   const status = text('status') || 'active';
   if (!['active', 'hidden'].includes(status)) return { error: 'INVALID_STATUS' };
@@ -86,9 +91,10 @@ async function readFields(body, old) {
   };
 }
 
-async function myShopId(userId) {
-  const [rows] = await db.query('SELECT id FROM sellers WHERE user_id = ?', [userId]);
-  return rows[0]?.id || null;
+// My shop: { id, sell_type }, or null
+async function myShop(userId) {
+  const [rows] = await db.query('SELECT id, sell_type FROM sellers WHERE user_id = ?', [userId]);
+  return rows[0] || null;
 }
 
 // My product row (null if missing or someone else's)
@@ -126,14 +132,14 @@ router.post('/', photoUpload, async (req, res) => {
     return res.status(status).json({ error });
   };
 
-  const shopId = await myShopId(req.user.id);
-  if (!shopId) return fail(409, 'SHOP_REQUIRED');
+  const shop = await myShop(req.user.id);
+  if (!shop) return fail(409, 'SHOP_REQUIRED');
   if (!photos.length) return fail(400, 'PHOTO_REQUIRED'); // step 1
 
-  const { error, values } = await readFields(req.body || {});
+  const { error, values } = await readFields(req.body || {}, null, shop.sell_type);
   if (error) return fail(400, error);
 
-  const [ins] = await db.query('INSERT INTO products SET ?', [{ ...values, seller_id: shopId }]);
+  const [ins] = await db.query('INSERT INTO products SET ?', [{ ...values, seller_id: shop.id }]);
   await savePhotos(ins.insertId, photos);
 
   res.status(201).json({ product: productJson(await findProduct(ins.insertId)) });
@@ -153,7 +159,7 @@ router.put('/:id', photoUpload, async (req, res) => {
   const [[{ count }]] = await db.query('SELECT COUNT(*) AS count FROM product_images WHERE product_id = ?', [old.id]);
   if (count + photos.length > MAX_PHOTOS) return fail(400, 'TOO_MANY_PHOTOS');
 
-  const { error, values } = await readFields(req.body || {}, old);
+  const { error, values } = await readFields(req.body || {}, old, (await myShop(req.user.id)).sell_type);
   if (error) return fail(400, error);
 
   await db.query('UPDATE products SET ? WHERE id = ?', [values, old.id]);

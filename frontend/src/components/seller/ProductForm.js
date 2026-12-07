@@ -44,9 +44,19 @@ export default function ProductForm({ product }) {
     negotiable: product ? product.negotiable : true, // FR-27: bargaining on by default
   });
 
+  // My shop type decides the wholesale part: retail = none, wholesale = always, both = seller's choice
+  const [sellType, setSellType] = useState("both");
+
   useEffect(() => {
     api("/api/categories").then((d) => setCategories(d.categories)).catch(() => {});
+    authApi("/api/seller/shop").then((d) => setSellType(d.shop.sell_type)).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once
   }, []);
+
+  const wholesaleOnly = sellType === "wholesale";
+  const wantsWholesale = wholesaleOnly || (sellType === "both" && v.hasWholesale);
+  // Wholesale is by weight, so a wholesale seller sells by kg
+  const units = wholesaleOnly ? ["kg"] : RETAIL_UNITS;
 
   // Previews for picked photos (made once per photo list)
   const previews = useMemo(() => newPhotos.map((f) => URL.createObjectURL(f)), [newPhotos]);
@@ -90,7 +100,7 @@ export default function ProductForm({ product }) {
       const form = new FormData();
       for (const key of ["title", "category_id", "description", "retail_price", "retail_unit", "stock"]) form.append(key, v[key]);
       // No wholesale: send an empty price, which removes it
-      const wholesale = v.hasWholesale && v.retail_unit === "kg";
+      const wholesale = wantsWholesale && v.retail_unit === "kg";
       form.append("wholesale_price", wholesale ? v.wholesale_price : "");
       if (wholesale) {
         form.append("wholesale_unit", v.wholesale_unit);
@@ -194,7 +204,7 @@ export default function ProductForm({ product }) {
             <label>
               {tp("unit")}
               <select aria-label={tp("unit")} value={v.retail_unit} onChange={set("retail_unit")} className={field}>
-                {RETAIL_UNITS.map((u) => (
+                {units.map((u) => (
                   <option key={u} value={u}>
                     {unitLabel(u)}
                   </option>
@@ -215,14 +225,16 @@ export default function ProductForm({ product }) {
             </span>
           </label>
 
-          {/* Wholesale (per mon/kg) only for products sold by kg */}
-          {v.retail_unit === "kg" && (
+          {/* Wholesale (per mon/kg) only for products sold by kg.
+              Retail sellers: hidden. Wholesale sellers: always on. Both: a tick box. */}
+          {sellType === "both" && v.retail_unit === "kg" && (
             <label className="flex items-center gap-3 rounded-xl bg-gur-light p-3 text-gur">
               <input type="checkbox" checked={v.hasWholesale} onChange={set("hasWholesale")} className="h-6 w-6 accent-gur" />
               <span className="font-semibold">{tp("wholesale")}</span>
             </label>
           )}
-          {v.hasWholesale && v.retail_unit === "kg" && (
+          {wholesaleOnly && <p className="rounded-xl bg-gur-light p-3 font-semibold text-gur">🚚 {tp("wholesaleOnly")}</p>}
+          {wantsWholesale && v.retail_unit === "kg" && (
             <div className="grid grid-cols-2 gap-3">
               <label>
                 {tp("wholesalePrice")}

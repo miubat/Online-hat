@@ -626,6 +626,76 @@
       ]
     },
     {
+      "name": "District page - Rajshahi grouped by category",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts/{{rajshahiId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "const ids = (name) => (body.categories.find((c) => c.name_en === name) || { products: [] }).products.map((p) => p.id);",
+              "const fruits = body.categories.find((c) => c.name_en === 'Fruits');",
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('District name', () => pm.expect(body.district.name_en).to.eql('Rajshahi'));",
+              "// Mango is a sub-category, so it shows under Fruits",
+              "pm.test('Fruits has both mangoes', () => pm.expect(ids('Fruits')).to.include.members([pm.collectionVariables.get('pA'), pm.collectionVariables.get('pB')]));",
+              "pm.test('Sweeteners has the gur', () => pm.expect(ids('Sweeteners')).to.include(pm.collectionVariables.get('pC')));",
+              "pm.test('Hidden product left out', () => body.categories.forEach((c) => pm.expect(c.products.map((p) => p.id)).to.not.include(pm.collectionVariables.get('pD'))));",
+              "pm.test('At most 6 products per category', () => body.categories.forEach((c) => pm.expect(c.products.length).to.be.at.most(6)));",
+              "pm.test('Fruits total at least 2', () => pm.expect(fruits.total).to.be.at.least(2));",
+              "pm.test('Biggest category first', () => body.categories.forEach((c, i) => i && pm.expect(c.total).to.be.at.most(body.categories[i - 1].total)));",
+              "pm.test('District count = sum of categories', () => pm.expect(body.district.product_count).to.eql(body.categories.reduce((s, c) => s + c.total, 0)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District page - unknown district",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts/999999",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));",
+              "pm.test('Error code', () => pm.expect(pm.response.json().error).to.eql('DISTRICT_NOT_FOUND'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "District page - bad id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/districts/abc",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Category list - top count includes sub-categories",
       "request": {
         "method": "GET",

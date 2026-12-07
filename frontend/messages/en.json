@@ -58,7 +58,8 @@
     "apply": "Show",
     "clear": "Clear",
     "prev": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "emptyCategory": "No products in this category yet."
   },
   "product": {
     "retail": "Retail",
@@ -194,7 +195,12 @@
     "OWN_REQUEST": "You can't offer on your own need",
     "INVALID_PRODUCT": "Choose one of your products",
     "UNIT_MISMATCH": "This product is not sold in this unit",
-    "ABOVE_MAX_PRICE": "The buyer's highest price is ৳{max_price}"
+    "ABOVE_MAX_PRICE": "The buyer's highest price is ৳{max_price}",
+    "INVALID_SELL_TYPE": "Pick retail, wholesale or both.",
+    "WHOLESALE_NOT_ALLOWED": "You sell retail only, so you cannot set a wholesale price.",
+    "WHOLESALE_PRICE_REQUIRED": "You are a wholesale seller, so a wholesale price is needed.",
+    "HAS_WHOLESALE_PRODUCTS": "Some of your products have a wholesale price. Remove it from them first, then pick retail only.",
+    "HAS_RETAIL_ONLY_PRODUCTS": "Some of your products have no wholesale price. Add one to them first, then pick wholesale only."
   },
   "cart": {
     "title": "My cart",
@@ -316,7 +322,22 @@
       "slug": "Shop link (English)",
       "slugHint": "Only small English letters, numbers and - (e.g. natore-gur)",
       "save": "Save",
-      "saved": "Saved ✓"
+      "saved": "Saved ✓",
+      "sellType": "How will you sell?",
+      "sellTypes": {
+        "retail": {
+          "title": "Retail",
+          "hint": "Small amounts — kg, piece, litre"
+        },
+        "wholesale": {
+          "title": "Wholesale",
+          "hint": "Large amounts — by mon or kg, with a minimum"
+        },
+        "both": {
+          "title": "Both",
+          "hint": "Retail and wholesale"
+        }
+      }
     },
     "product": {
       "step": "Step {n}/3",
@@ -350,7 +371,8 @@
       "empty": "No products yet",
       "photoNeeded": "Add at least 1 photo",
       "negotiable": "Allow bargaining (like a haat)",
-      "negotiableHint": "Off means a fixed price"
+      "negotiableHint": "Off means a fixed price",
+      "wholesaleOnly": "You are a wholesale seller, so a wholesale price is needed."
     },
     "nid": {
       "title": "Verify with NID",
@@ -359,7 +381,13 @@
       "photo": "Photo of NID front",
       "send": "Send for checking",
       "shopFirst": "Open your shop first"
-    }
+    },
+    "typeBadge": {
+      "retail": "🛍️ Retail seller",
+      "wholesale": "🚚 Wholesale seller",
+      "both": "🛍️🚚 Retail and wholesale seller"
+    },
+    "wholesaleBoard": "See what wholesale buyers want"
   },
   "admin": {
     "title": "Admin panel",
@@ -566,7 +594,9 @@
     "myProducts": "My products",
     "shopOrders": "Shop orders",
     "verification": "Verification",
-    "more": "More"
+    "more": "More",
+    "districts": "By district",
+    "allIn": "All {name}"
   },
   "hero": {
     "title": "From the field, straight to you",
@@ -596,5 +626,28 @@
     "why3": "Verified badge builds buyer trust",
     "why4": "Phone help when you get stuck",
     "already": "Already a seller? Log in"
+  },
+  "districts": {
+    "title": "Shop by district",
+    "hint": "Tap a district to see everything on sale there, all in one place",
+    "allDistricts": "All districts",
+    "famous": "Famous for",
+    "available": "Available now",
+    "seeAll": "See all ({count})",
+    "soon": "Coming soon",
+    "empty": "No products in this district yet.",
+    "askRequest": "Post what you want, sellers will send prices",
+    "division": {
+      "Dhaka": "Dhaka Division",
+      "Chattogram": "Chattogram Division",
+      "Rajshahi": "Rajshahi Division",
+      "Khulna": "Khulna Division",
+      "Barishal": "Barishal Division",
+      "Sylhet": "Sylhet Division",
+      "Rangpur": "Rangpur Division",
+      "Mymensingh": "Mymensingh Division"
+    },
+    "typeName": "type to search",
+    "noMatch": "No district found"
   }
 }

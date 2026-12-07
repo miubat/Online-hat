@@ -7,7 +7,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { api } from "@/lib/api";
 import { session, useSaved } from "@/lib/store";
-import { localName } from "@/lib/format";
+import { localName, formatNumber } from "@/lib/format";
+import { categoryLook } from "@/lib/categoryLook";
 import LanguageToggle from "./LanguageToggle";
 import LogoMark from "./Logo";
 
@@ -89,6 +90,9 @@ export default function MenuContent({ onNavigate = () => {} }) {
       <Item path={path} onNavigate={onNavigate} href="/products" icon="🔍">
         {t("menu.allProducts")}
       </Item>
+      <Item path={path} onNavigate={onNavigate} href="/districts" icon="📍">
+        {t("menu.districts")}
+      </Item>
       <Item path={path} onNavigate={onNavigate} href="/requests" icon="📢">
         {t("rfq.title")}
       </Item>
@@ -113,16 +117,27 @@ export default function MenuContent({ onNavigate = () => {} }) {
             {t("menu.categories")}
             <span className="ml-auto text-stone-400 group-open:rotate-90">›</span>
           </summary>
+          {/* Each category opens to show its sub-categories (Fruits -> Mango, Lychee...) */}
           <div className="ml-10 space-y-0.5 border-l border-stone-200 pl-2">
             {categories.map((c) => (
-              <Link
-                key={c.id}
-                href={`/products?category_id=${c.id}`}
-                onClick={onNavigate}
-                className="block rounded-lg px-3 py-2 hover:bg-stone-100"
-              >
-                {localName(c, locale)}
-              </Link>
+              <details key={c.id} className="group/cat">
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:bg-stone-100">
+                  <span aria-hidden="true">{categoryLook(c.name_en).icon}</span>
+                  {localName(c, locale)}
+                  <span className="ml-auto text-stone-400 group-open/cat:rotate-90">›</span>
+                </summary>
+                <div className="ml-4 space-y-0.5 border-l border-stone-200 pl-2">
+                  <Link href={`/products?category_id=${c.id}`} onClick={onNavigate} className="block rounded-lg px-3 py-2 font-semibold text-brand hover:bg-stone-100">
+                    {t("menu.allIn", { name: localName(c, locale) })}
+                  </Link>
+                  {c.children.map((k) => (
+                    <Link key={k.id} href={`/products?category_id=${k.id}`} onClick={onNavigate} className="block rounded-lg px-3 py-2 hover:bg-stone-100">
+                      {localName(k, locale)}
+                      {k.product_count > 0 && <span className="ml-1 text-sm text-stone-400">({formatNumber(k.product_count, locale)})</span>}
+                    </Link>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
         </details>

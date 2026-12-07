@@ -16,6 +16,7 @@ test("seller opens a shop, adds a product, and handles an order", async ({ page 
   // First time: open the shop
   await expect(page.getByRole("heading", { name: bn.seller.setupTitle })).toBeVisible();
   await page.getByLabel(bn.seller.shop.name).fill(shopName);
+  await page.getByRole("radio", { name: new RegExp(`^${bn.seller.shop.sellTypes.both.title}`) }).check(); // retail and wholesale
   await page.getByLabel(bn.seller.shop.district, { exact: true }).selectOption({ label: "রাজশাহী" });
   await page.getByRole("button", { name: bn.seller.shop.save }).click();
   await expect(page.getByRole("heading", { name: shopName })).toBeVisible();
